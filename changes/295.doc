@@ -1,0 +1,3 @@
+Updated outdated statements about the library's status (it reads *and* writes
+ASDF files), and added a section to the documentation listing the features of
+the ASDF Standard that are not yet supported.
