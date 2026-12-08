@@ -219,8 +219,8 @@ For example, `asdf_get_ndarray` (which comes from the built-in
 
 Upon success, ``ndarray`` will point to an initialized `asdf_ndarray_t` struct.
 
-libasdf includes built-in extensions for many of the ASDF Standard core
-schemas, with more to be added; see :ref:`standard-support` for those not yet
+libasdf includes built-in extensions for many of the ASDF core schemas, with
+more to be added; see :ref:`implementation-status` for those not yet
 implemented.
 
 

@@ -59,7 +59,7 @@ one in yourself, typically on the stack.  The publicly visible fields are:
    Only a subset of full ndarray functionality is implemented so far.  In
    particular ``complex`` datatypes, string (``ascii`` / ``ucs4``) and
    structured datatypes, masks, and streamed and external arrays are not yet
-   fully supported.  See :ref:`standard-support` for the current status.
+   fully supported.  See :ref:`implementation-status` for the current status.
 
 
 .. _ndarray-reading:

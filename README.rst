@@ -412,11 +412,11 @@ versioning
 for how this is managed.
 
 **Road to 1.0.**  Version 1.0 aims for at least complete *read* support for
-every feature of the ASDF standard and the core schemas.  libasdf already
+every feature of the ASDF specification and core schemas.  libasdf already
 supports reading *most* ASDF files one is likely to encounter in the wild.  See
-`ASDF Standard support
-<https://libasdf.readthedocs.io/en/latest/usage/overview.html#standard-support>`__
-for the features of the standard that are not yet implemented--this serves as
+`Implementation status
+<https://libasdf.readthedocs.io/en/latest/usage/overview.html#implementation-status>`__
+for the features that are not yet implemented--this serves as
 a rough roadmap to version 1.0.
 
 

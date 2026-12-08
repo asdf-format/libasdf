@@ -120,34 +120,34 @@ working with standard data types, such as for reading ndarray data by
 use cases are discovered.
 
 
-.. _standard-support:
+.. _implementation-status:
 
-ASDF Standard support
+Implementation status
 =====================
 
-libasdf targets version 1.6.0 of the :ref:`ASDF Standard
-<asdf-standard:asdf-standard>`, though it also passes tests against reading
-reference files from older versions of the standard.  It can read and write
-the YAML tree and binary blocks (including the block index, block checksums,
-and ``zlib``, ``bzp2``, and ``lz4`` compression), and has built-in support for
-the ``core/asdf``, ``core/software``, ``core/history_entry``,
-``core/extension_metadata``, ``core/ndarray``, and ``time`` schemas.  This is
-enough to read most ASDF files one is likely to encounter, but some parts of
-the standard are not yet implemented.  They are listed below, with links to the
-GitHub issues tracking them where one exists.
+libasdf implements version 1.6.0 of the :ref:`ASDF specification and core
+schemas <asdf-standard:asdf-standard>`, the version recorded in a file's
+``#ASDF_STANDARD`` header line, and it passes tests reading reference files
+written against earlier versions.  It can read and write the YAML tree and
+binary blocks (including the block index, block checksums, and ``zlib``,
+``bzp2``, and ``lz4`` compression), and has built-in support for the
+``core/asdf``, ``core/software``, ``core/history_entry``,
+``core/extension_metadata``, and ``core/ndarray`` core schemas, as well as the
+``time`` schema.  This is enough to read most ASDF files one is likely to
+encounter, but some features are not yet implemented.  They are listed below,
+with links to the GitHub issues tracking them where one exists.
 
-File format
------------
+The specification
+-----------------
 
 * **Streamed blocks**: an array stored in a streamed block (``source: -1``,
   with ``'*'`` as the first dimension of its shape) cannot be read
   (:issue:`226`).
 * **External arrays**: an array whose ``source`` is the URI of another ASDF
-  file (an "exploded" file), and the ``core/externalarray`` schema, are not
-  supported (:issue:`225`).
+  file (an "exploded" file) cannot be read (:issue:`225`).
 * **References**: JSON Pointer references (``$ref``) to other parts of the
   tree or to other files are not resolved.  This is by design: removing them
-  from the standard has been proposed (:standard-issue:`444`), and it is
+  from the specification has been proposed (:standard-issue:`444`), and it is
   `unclear <https://github.com/asdf-format/asdf-standard/issues/261#issuecomment-3117790302>`__
   whether they have ever been used in real data.  Internal references are
   better made with YAML anchors and aliases.  Support may still be added if it
@@ -158,11 +158,12 @@ File format
 * **Schema validation**: trees are not validated against their schemas, on
   either reading or writing.
 
-ndarrays
---------
+Core schemas
+------------
 
-The following datatypes are recognized, but libasdf cannot convert their
-elements to C types; their data is available only as raw bytes, through
+``core/ndarray`` is supported, with these exceptions.  The following
+datatypes are recognized, but libasdf cannot convert their elements to C
+types; their data is available only as raw bytes, through
 `asdf_ndarray_data`:
 
 * **Complex datatypes**: ``complex64`` and ``complex128`` (:issue:`215`).
@@ -172,21 +173,26 @@ elements to C types; their data is available only as raw bytes, through
   columns (:issue:`47`).
 
 Also, **masks** (``mask``), whether a single mask value or a mask array, are
-ignored (:issue:`48`).
+ignored (:issue:`48`).  See also the :doc:`asdf/core/ndarray.h
+</api/asdf/core/ndarray.h>` API documentation for details of what is
+supported.
 
-See also the :doc:`asdf/core/ndarray.h </api/asdf/core/ndarray.h>` API
-documentation for details of what is supported.
-
-Other schemas and tags
-----------------------
-
-The following schemas and tags have no built-in support.  Besides the core
-schemas, these include schemas that are distributed with the ASDF Standard
-but are not part of its 1.6.0 core manifest.
+The following core schemas have no built-in support:
 
 * ``core/complex``: complex scalars in the tree (:issue:`216`).
 * ``core/constant`` (:issue:`217`).
-* ``time``: arrays of times (:issue:`237`).
+* ``core/externalarray`` (see external arrays, above).
+* ``core/integer``: integers too large for 64 bits.  This is not a priority,
+  as the schema is unused in practice and dropping it from the core schemas
+  is planned (:standard-issue:`453`), but support may be added if needed.
+
+Other schemas
+-------------
+
+The ASDF specification does not require these schemas, but they are
+distributed alongside the core schemas and appear in some files:
+
+* ``time``: arrays of times are not supported (:issue:`237`).
 * ``unit/unit`` (:issue:`190`), ``unit/quantity``, and ``unit/defunit``.
 * ``table/table`` and ``table/column``.
 * ``fits/fits``.
@@ -194,9 +200,6 @@ but are not part of its 1.6.0 core manifest.
   separate `libasdf-gwcs <https://github.com/asdf-format/libasdf-gwcs>`__
   extension.
 * The YAML ``timestamp`` tag (``tag:yaml.org,2002:timestamp``) (:issue:`77`).
-* ``core/integer``: integers too large for 64 bits.  This is not a priority,
-  as the schema is unused in practice and dropping it from the standard is
-  planned (:standard-issue:`453`), but support may be added if needed.
 
 Values with tags that libasdf does not recognize can still be read as generic
 mappings, sequences, or scalars, and their tags read with `asdf_value_tag`.

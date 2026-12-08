@@ -34,8 +34,8 @@
  * * Masks are not parsed or used at all, whether simple mask values or mask
  *   arrays; they are silently ignored
  *
- * See :ref:`standard-support` for the status of the rest of the ASDF
- * Standard.
+ * See :ref:`implementation-status` for the status of the rest of the ASDF
+ * specification and core schemas.
  */
 
 //
