@@ -17,8 +17,11 @@ from stdlib functions like `open()`) using `asdf_open`:
        return 1;
    }
 
-The second argument ``"r"`` is a mode string.  Currently ``"r"`` is the only
-accepted value, but more will be added when write support is added.
+The second argument ``"r"`` is a mode string.  ``"r"`` opens the file
+read-only: attempts to modify its tree fail with `ASDF_VALUE_ERR_READ_ONLY`.
+Pass ``"rw"`` instead to read the file and also allow modifying its tree, for
+example before writing the result out with `asdf_write_to`.  To create a new
+file from scratch, see :ref:`writing`.
 
 In addition to `asdf_open` can read from an existing `FILE *`, or memory buffer
 passed as a `const void *` and `size_t` arguments.  See equivalently

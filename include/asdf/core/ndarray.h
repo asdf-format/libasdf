@@ -1,14 +1,14 @@
 /**
  * .. _asdf/core/ndarray.h:
  *
- * Minimalistic prototype implementation of the
- * :ref:`stsci.edu/asdf/core/ndarray-1.1.0` schema
+ * Implementation of the :ref:`stsci.edu/asdf/core/ndarray-1.1.0` schema
  *
  * Support is not yet fully complete.  What is implemented:
  *
- * * ASDF internal block sources
- * * All int and most float data types (other data types can be read but are
- *   not fully implemented)
+ * * Reading and writing arrays stored in ASDF internal binary blocks
+ *   (optionally compressed), or inline in the tree
+ * * All integer and floating-point datatypes (converting ``float16`` data
+ *   requires compiler support for ``_Float16``; see ``ASDF_HAVE_FLOAT16``)
  * * :c:member:`shape <asdf_ndarray_t.shape>`,
  *   :c:member:`byteorder <asdf_ndarray_t.byteorder>`,
  *   :c:member:`offset <asdf_ndarray_t.offset>`, and
@@ -25,19 +25,17 @@
  *
  * What is not yet supported:
  *
- * * Shape containing '*'
+ * * Streamed arrays (``source: -1`` with a shape containing ``'*'``)
+ * * External arrays (a ``source`` referring to another file)
  * * Reading ``complex64`` or ``complex128`` datatypes
  * * Reading string datatypes (``ascii`` or ``ucs4``)
- * * Reading structured datatypes (the datatypes are parsed but there is are
+ * * Reading structured datatypes (the datatypes are parsed but there are
  *   no APIs yet for interpreting structured array data)
  * * Masks are not parsed or used at all, whether simple mask values or mask
- *   arrays (though if present a warning is logged indicating lack of support)
+ *   arrays; they are silently ignored
  *
- * The current limitations are purely artificial--it is so that we can rapidly
- * develop the minimal viable product needed to make ASDF ndarray data
- * available in common use cases.
- *
- * Complete ndarray support will follow gradually.
+ * See :ref:`implementation-status` for the status of the rest of the ASDF
+ * specification and core schemas.
  */
 
 //

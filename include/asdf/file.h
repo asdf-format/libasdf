@@ -66,10 +66,11 @@ typedef struct asdf_file asdf_file_t;
  *
  * .. todo::
  *
- *   When lazy is implemented there may likely be multiple implementations
- *   (userfaultfd, sigsegv, etc.).  Add options to specify exactly which
- *   implementation to use, where ASDF_DECOMP_MODE_LAZY by itself will
- *   choose the most appropriate choice (generally userfaultfd if available)
+ *   Lazy decompression is currently implemented only with userfaultfd.  If
+ *   other implementations are added (e.g. sigsegv-based), add options to
+ *   specify exactly which implementation to use, where
+ *   ASDF_DECOMP_MODE_LAZY by itself will choose the most appropriate one
+ *   (generally userfaultfd if available)
  */
 typedef enum {
     /** Automatically select the best mode */
@@ -184,17 +185,19 @@ static asdf_file_t *asdf_open_mem(const void *buf, size_t size);
  */
 
 /**
- * Opens an ASDF file for reading
+ * Opens an ASDF file, or creates a new empty one
  *
  * This is a convenience macro for `asdf_open_file`, `asdf_open_fp`, or `asdf_open_mem`
- * depending on the argument types
+ * depending on the argument types.  With a filename and no mode the file is
+ * opened read-only (``"r"``); with a single ``NULL`` argument a new, empty
+ * file is created for writing (see :ref:`writing`).
  */
 #define asdf_open(...) /* NOLINT(readability-identifier-naming) */ \
     ASDF__PP_CAT(ASDF__OPEN_, ASDF__PP_NARGS(__VA_ARGS__))(__VA_ARGS__)
 
 
 /**
- * Opens an ASDF file for reading with extended options
+ * Opens an ASDF file with extended options
  *
  * Extended version of `asdf_open` taking an optional pointer to
  * :c:type:`asdf_config_t` configuration options as the last argument, or
@@ -219,13 +222,13 @@ static asdf_file_t *asdf_open_mem(const void *buf, size_t size);
         void *: asdf_open_mem_ex)(source, __VA_ARGS__)
 
 /**
- * Opens an ASDF file for reading
+ * Opens an ASDF file from a filesystem path
  *
  * Equivalent to `asdf_open`.
  *
  * :param filename: A null-terminated string containing the local filesystem
  *   path to open
- * :param mode: Currently must always be just ``"r"``
+ * :param mode: The mode string; see `asdf_open_file_ex`
  * :return: An `asdf_file_t *`, or ``NULL`` on error
  */
 static inline asdf_file_t *asdf_open_file(const char *filename, const char *mode) {
@@ -344,7 +347,7 @@ ASDF_EXPORT void asdf_close(asdf_file_t *file);
 
 
 /**
- * Opens an ASDF file for reading
+ * Opens an ASDF file from a filesystem path with extended options
  *
  * Extended version of `asdf_open` taking an optional pointer to
  * :c:type:`asdf_config_t` configuration options, or `NULL` to
@@ -361,8 +364,9 @@ ASDF_EXPORT void asdf_close(asdf_file_t *file);
  *
  * :param filename: A null-terminated string containing the local filesystem
  *   path to open
- * :param mode: Currently must always be just ``"r"``.  This will support other
- *   opening modes in the future (e.g. for writes, updates).
+ * :param mode: ``"r"`` to open the file read-only, ``"rw"`` to read the file
+ *   and also allow modifying its tree, or ``"w"`` to start a new, empty file
+ *   (in which case the named file is not read)
  * :param config: A pointer to an `asdf_config_t` (may be partially initialized)
  * :return: An `asdf_file_t *`
  */

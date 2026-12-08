@@ -82,8 +82,7 @@ linked at build time to use the extension code.
 
 That said, there may be use cases in the future for runtime linking, such as
 allowing different extension plugins to provide these interfaces (e.g. a custom
-plugin for handling ndarrays).  It may also become more useful when write
-support is added.  So this may be added in a future version.
+plugin for handling ndarrays).  So this may be added in a future version.
 
 
 Writing an extension type
