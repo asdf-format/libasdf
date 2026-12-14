@@ -1,0 +1,3 @@
+The autoconf build uses ``PKG_PROG_PKG_CONFIG`` instead of
+``AC_PATH_PROG([PKG_CONFIG])``, the former being more compatible e.g. with
+Debian multi-arch builds.

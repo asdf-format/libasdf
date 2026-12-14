@@ -290,8 +290,8 @@ AS_IF([test ! -f "$srcdir/third_party/STC/LICENSE"],
 
 # Checks for libraries.
 # Preferably using pkg-config, could fall back on AC_SEARCH_LIBS if not
-AC_PATH_PROG([PKG_CONFIG], [pkg-config], [no])
-if test "$PKG_CONFIG" = "no"; then
+PKG_PROG_PKG_CONFIG
+if test -z "$PKG_CONFIG"; then
   AC_MSG_ERROR([pkg-config is required but was not found])
 fi
 
