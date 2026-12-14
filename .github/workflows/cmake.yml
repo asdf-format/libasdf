@@ -35,7 +35,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # macOS is disabled: the macOS job in build.yml already builds and
+        # tests with CMake via `make distcheck`, and macos-latest runners are
+        # scarce enough that jobs often fail to get one.  So they are disabled
+        # for the time being.
+        os: [ubuntu-latest]
+        # os: [ubuntu-latest, macos-latest]
         cc: [clang, gcc]
         cmake_options: ["", "-DENABLE_ASAN=ON"]
         include:
@@ -43,13 +48,13 @@ jobs:
             cxx: clang++
           - cc: gcc
             cxx: g++
-        exclude:
-          - os: macos-latest
-            cc: gcc
-            cmake_options: ""
-          - os: macos-latest
-            cc: gcc
-            cmake_options: "-DENABLE_ASAN=ON"
+        # exclude:
+        #   - os: macos-latest
+        #     cc: gcc
+        #     cmake_options: ""
+        #   - os: macos-latest
+        #     cc: gcc
+        #     cmake_options: "-DENABLE_ASAN=ON"
     runs-on: ${{ matrix.os }}
     env:
       CC: ${{ matrix.cc }}
@@ -74,16 +79,17 @@ jobs:
             libmd-dev \
             libstatgrab-dev
 
-    - name: MacOS dependencies
-      if: startsWith(matrix.os, 'macos')
-      run: |
-        brew update
-        brew install \
-            argp-standalone \
-            libfyaml \
-            libstatgrab \
-            libmd \
-            lz4
+    # Disabled along with macOS in the matrix
+    # - name: MacOS dependencies
+    #   if: startsWith(matrix.os, 'macos')
+    #   run: |
+    #     brew update
+    #     brew install \
+    #         argp-standalone \
+    #         libfyaml \
+    #         libstatgrab \
+    #         libmd \
+    #         lz4
 
     - name: Setup ccache action
       uses: Chocobo1/setup-ccache-action@v1.5.1
@@ -104,22 +110,23 @@ jobs:
           ${{ github.event.inputs.cmake_flags }}
         make VERBOSE=1 ${{ github.event.inputs.make_flags }}
 
-    - name: MacOS build
-      if: startsWith(matrix.os, 'macos')
-      env:
-        PKG_CONFIG_PATH: /opt/homebrew/lib/pkgconfig:/usr/local/lib/pkgconfig
-
-      run: |
-        mkdir -p build
-        cd build
-        export SDKROOT="$(xcrun --show-sdk-path)"
-        cmake .. \
-          -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
-          -DCMAKE_INSTALL_PREFIX=${{ env.INSTALL_PREFIX }} \
-          -DENABLE_TESTING_ALL=YES \
-          ${{ matrix.cmake_options }} \
-          ${{ github.event.inputs.cmake_flags }}
-        make VERBOSE=1 ${{ github.event.inputs.make_flags }}
+    # Disabled along with macOS in the matrix
+    # - name: MacOS build
+    #   if: startsWith(matrix.os, 'macos')
+    #   env:
+    #     PKG_CONFIG_PATH: /opt/homebrew/lib/pkgconfig:/usr/local/lib/pkgconfig
+    #
+    #   run: |
+    #     mkdir -p build
+    #     cd build
+    #     export SDKROOT="$(xcrun --show-sdk-path)"
+    #     cmake .. \
+    #       -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
+    #       -DCMAKE_INSTALL_PREFIX=${{ env.INSTALL_PREFIX }} \
+    #       -DENABLE_TESTING_ALL=YES \
+    #       ${{ matrix.cmake_options }} \
+    #       ${{ github.event.inputs.cmake_flags }}
+    #     make VERBOSE=1 ${{ github.event.inputs.make_flags }}
 
 
     - name: Install
