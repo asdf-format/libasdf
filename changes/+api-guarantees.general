@@ -1,0 +1,11 @@
+The documented API compatibility guarantee between ``0.x`` version releases is
+clarified/slightly weakened.  The point was never to promise there will be *no*
+backwards-incompatible changes between ``0.x`` releases, as sometimes it has
+proven necessary while sorting out the API and getting feedback through usage.
+
+Rather, there will be no *major* API changes--the common use-cases documented
+in the main narrative documentation remain the same and is settled for now.
+Only minor changes to some function arguments or struct members may be
+necessary from time to time.  But we don't want to give the impression that the
+library is not ready for downstream users.  Once we have any known users we
+would like to know in order to coordinate API changes if they become necessary.

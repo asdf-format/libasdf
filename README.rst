@@ -398,8 +398,22 @@ Versioning and stability
 libasdf follows `semantic versioning <https://semver.org/>`__, and is
 currently in the ``0.x`` series.
 
-**API stability.**  Source compatibility is maintained between ``0.x``
-releases: code that compiles against one release compiles against the next.
+**API stability.**  Source compatibility is maintained as much as possible
+between ``0.x`` releases: code that compiles against one release compiles
+against the next.
+
+
+.. warning::
+
+  Very minor API changes may be made from one ``0.x`` release to the next, but
+  only in undocumented parts of the code or areas where we don't know there to
+  be any current users.  In other words, no major API changes will be made at
+  this point, but small ones might be necessary in order to support
+  development.  If you are a downstream user of libasdf please let us know so
+  that we can coordinate such changes if they are deemed necessary.
+
+  Once 1.0 is released, strict backwards-compatibility is guaranteed within
+  major versions.
 
 **ABI stability.**  The shared library carries a SONAME (``libasdf.so.0``)
 derived from an interface version that moves independently of the package
