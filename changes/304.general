@@ -1,0 +1,3 @@
+The ``asdf/core/time.h`` header has been renamed ``asdf/time/time.h``, better
+following the addressing of its corresponding schema.  You can also use
+``#include <asdf/time.h>`` as a shortcut for this.

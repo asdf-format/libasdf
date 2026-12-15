@@ -908,13 +908,13 @@ static asdf_value_t *asdf_time_serialize(
     asdf_value_err_t err = ASDF_VALUE_ERR_EMIT_FAILURE;
 
     if (!t->value) {
-        ASDF_LOG(file, ASDF_LOG_WARN, ASDF_CORE_TIME_TAG " requires a value");
+        ASDF_LOG(file, ASDF_LOG_WARN, ASDF_TIME_TIME_TAG " requires a value");
         goto cleanup;
     }
 
     const size_t nformats = ARRAY_SIZE(asdf_time_format_names);
     if ((size_t)t->format >= nformats || !asdf_time_format_names[t->format]) {
-        ASDF_LOG(file, ASDF_LOG_WARN, ASDF_CORE_TIME_TAG " unknown or reserved format type");
+        ASDF_LOG(file, ASDF_LOG_WARN, ASDF_TIME_TIME_TAG " unknown or reserved format type");
         goto cleanup;
     }
 
@@ -947,7 +947,7 @@ static asdf_value_t *asdf_time_serialize(
             ASDF_LOG(
                 file,
                 ASDF_LOG_WARN,
-                ASDF_CORE_TIME_TAG " could not reformat %s value '%s' for serialization",
+                ASDF_TIME_TIME_TAG " could not reformat %s value '%s' for serialization",
                 asdf_time_format_names[eff],
                 t->value);
             goto cleanup;
@@ -1307,9 +1307,9 @@ ASDF_REGISTER_EXTENSION(
     &libasdf_software,
     &asdf_time_vtab,
     NULL,
-    ASDF_CORE_TIME_TAG,
-    ASDF_CORE_TIME_TAG_BASE "1.3.0",
-    ASDF_CORE_TIME_TAG_BASE "1.2.0",
-    ASDF_CORE_TIME_TAG_BASE "1.1.0",
-    ASDF_CORE_TIME_TAG_BASE "1.0.0");
+    ASDF_TIME_TIME_TAG,
+    ASDF_TIME_TIME_TAG_BASE "1.3.0",
+    ASDF_TIME_TIME_TAG_BASE "1.2.0",
+    ASDF_TIME_TIME_TAG_BASE "1.1.0",
+    ASDF_TIME_TIME_TAG_BASE "1.0.0");
 // clang-format on

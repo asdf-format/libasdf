@@ -22,7 +22,7 @@
 #include "util.h"
 
 #include "asdf/core/extension_metadata.h"
-#include "asdf/core/time.h"
+#include "asdf/time/time.h"
 
 #include "event.h"
 #include "file.h"

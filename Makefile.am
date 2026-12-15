@@ -13,7 +13,6 @@ src_files = \
     src/core/ndarray.c \
     src/core/ndarray_convert.c \
     src/core/software.c \
-    src/core/time.c \
     src/emitter.c \
     src/error.c \
     src/event.c \
@@ -26,6 +25,7 @@ src_files = \
     src/parse_util.c \
     src/parser.c \
     src/stream.c \
+    src/time/time.c \
     src/util.c \
     src/value.c \
     src/value_util.c \
