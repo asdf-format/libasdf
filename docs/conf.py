@@ -144,12 +144,23 @@ intersphinx_mapping = {
 }
 
 extensions = [
+    'sphinx.ext.extlinks',
     'sphinx.ext.intersphinx',
     'sphinx.ext.todo',
     'hawkmoth',
     # Local; see docs/_ext/
     'index_grouping',
 ]
+
+# -- Options for extlinks extension --------------------------------------------
+
+extlinks = {
+    'issue': ('https://github.com/asdf-format/libasdf/issues/%s', '#%s'),
+    'standard-issue': (
+        'https://github.com/asdf-format/asdf-standard/issues/%s',
+        'asdf-standard#%s',
+    ),
+}
 
 # -- Options for hawkmoth extension --------------------------------------------
 

@@ -183,9 +183,10 @@ Trying to call any other ``asdf_get_<type>`` on a null value will return
 Mappings and sequences
 ^^^^^^^^^^^^^^^^^^^^^^
 
-libasdf does not currently have explicit types for mappings and sequences
-(though they might be added later for clarity's sake).  These are simply
-represented through the generic `asdf_value_t`, discussed in the next section.
+Mappings and sequences are represented by the opaque types `asdf_mapping_t`
+and `asdf_sequence_t`, which can be retrieved from the tree with
+`asdf_get_mapping` and `asdf_get_sequence`.  Their individual entries are
+returned as the generic `asdf_value_t`, discussed in the next section.
 
 Raw scalars
 ^^^^^^^^^^^
@@ -218,8 +219,9 @@ For example, `asdf_get_ndarray` (which comes from the built-in
 
 Upon success, ``ndarray`` will point to an initialized `asdf_ndarray_t` struct.
 
-libasdf includes built-in extensions for many of the ASDF Standard core
-schemas, with more to be added.
+libasdf includes built-in extensions for many of the ASDF core schemas, with
+more to be added; see :ref:`implementation-status` for those not yet
+implemented.
 
 
 Generic values

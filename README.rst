@@ -21,7 +21,7 @@ libasdf
 
 .. _end-badges:
 
-A C library for reading (and eventually writing) `ASDF
+A C library for reading and writing `ASDF
 <https://www.asdf-format.org/en/latest/>`__ files.
 
 
@@ -30,11 +30,12 @@ Introduction
 
 libasdf is largely a wrapper around `libfyaml
 <https://pantoniou.github.io/libfyaml/>`__ but with an understanding of the
-structure of ASDF files, with the capability to read and extract binary block
-data, as well as typed getters for metadata in the ASDF tree.
+structure of ASDF files, with the capability to read, extract, and write binary
+block data, as well as typed getters and setters for metadata in the ASDF tree.
 
-It also features an extension mechanism for reading ASDF schemas, including the
-core schemas such as ``core/ndarray-<x.y.z>`` into C-native datastructures.
+It also features an extension mechanism for reading and writing tagged objects
+including those following the core schemas such as ``core/ndarray-<x.y.z>``,
+to and from C-native datastructures.
 
 libasdf additionally installs a companion command-line tool, ``asdf``: a
 wrapper around the library providing utilities for inspecting and extracting
@@ -411,8 +412,12 @@ versioning
 for how this is managed.
 
 **Road to 1.0.**  Version 1.0 aims for at least complete *read* support for
-every feature of the ASDF standard and the core schemas.  libasdf already
-supports reading *most* ASDF files one is likely to encounter in the wild.
+every feature of the ASDF specification and core schemas.  libasdf already
+supports reading *most* ASDF files one is likely to encounter in the wild.  See
+`Implementation status
+<https://libasdf.readthedocs.io/en/latest/usage/overview.html#implementation-status>`__
+for the features that are not yet implemented--this serves as
+a rough roadmap to version 1.0.
 
 
 Official Extensions
