@@ -2,13 +2,10 @@
 #ifndef ASDF_CORE_HISTORY_ENTRY_H
 #define ASDF_CORE_HISTORY_ENTRY_H
 
-#include <time.h>
-
-#include <asdf/core/software.h>
 #include <asdf/extension.h>
 #include <asdf/file.h>
 
-#include <asdf/core/time.h>
+#include <asdf/time/time.h>
 
 
 ASDF_BEGIN_DECLS

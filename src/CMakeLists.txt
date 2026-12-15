@@ -13,7 +13,6 @@ set(libasdf_sources
     core/ndarray.c
     core/ndarray_convert.c
     core/software.c
-    core/time.c
     block.c
     context.c
     error.c
@@ -28,6 +27,7 @@ set(libasdf_sources
     parse_util.c
     parser.c
     stream.c
+    time/time.c
     util.c
     value.c
     value_util.c

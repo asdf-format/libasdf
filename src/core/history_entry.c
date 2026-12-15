@@ -6,7 +6,6 @@
 #include <string.h>
 
 #include "../error.h"
-#include "../extension_util.h"
 #include "../file.h"
 #include "../log.h"
 #include "../util.h"
@@ -175,7 +174,7 @@ static asdf_value_err_t asdf_history_entry_deserialize(
     if (prop) {
 
         // cast the value of "time" to an asdf_time_t
-        const asdf_extension_t *time_ext = asdf_extension_get(value->file, ASDF_CORE_TIME_TAG);
+        const asdf_extension_t *time_ext = asdf_extension_get(value->file, ASDF_TIME_TIME_TAG);
         if (time_ext) {
             bool valid_time = false;
             time_ext->vtab->deserialize(prop, NULL, (void *)&time);

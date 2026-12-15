@@ -9,6 +9,7 @@ install(
     FILES
         ${CMAKE_BINARY_DIR}/include/asdf/config.h
         asdf/block.h
+        asdf/core.h
         asdf/emitter.h
         asdf/error.h
         asdf/event.h
@@ -17,6 +18,7 @@ install(
         asdf/file.h
         asdf/log.h
         asdf/parser.h
+        asdf/time.h
         asdf/util.h
         asdf/value.h
         asdf/version.h
@@ -33,8 +35,14 @@ install(
         asdf/core/history_entry.h
         asdf/core/ndarray.h
         asdf/core/software.h
-        asdf/core/time.h
 
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/asdf/core"
+)
+
+install(
+    FILES
+        asdf/time/time.h
+
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/asdf/time"
 )
 

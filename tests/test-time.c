@@ -4,9 +4,8 @@
 #include "munit.h"
 #include "util.h"
 
-#include "asdf/core/asdf.h"
-#include "asdf/core/time.h"
 #include "asdf/file.h"
+#include "asdf/time/time.h"
 #include "asdf/value.h"
 
 

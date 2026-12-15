@@ -12,12 +12,12 @@ EXTRA_DIST = \
     api/asdf/block.h.rst \
     api/asdf/core/datatype.h.rst \
     api/asdf/core/ndarray.h.rst \
-    api/asdf/core/time.h.rst \
     api/asdf/emitter.h.rst \
     api/asdf/error.h.rst \
     api/asdf/extension.h.rst \
     api/asdf/file.h.rst \
     api/asdf/log.h.rst \
+    api/asdf/time/time.h.rst \
     api/asdf/util.h.rst \
     api/asdf/value.h.rst \
     api/asdf/yaml.h.rst \

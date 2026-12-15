@@ -4,8 +4,8 @@
 
 //
 
-#ifndef ASDF_CORE_TIME_H
-#define ASDF_CORE_TIME_H
+#ifndef ASDF_TIME_TIME_H
+#define ASDF_TIME_TIME_H
 
 #include <time.h>
 
@@ -300,19 +300,19 @@ ASDF_EXPORT const char *asdf_time_format_string(asdf_time_format_t format);
  */
 
 /** Tag URI prefix for time objects; a version is appended (e.g. ``"1.4.0"``). */
-#define ASDF_CORE_TIME_TAG_BASE "tag:stsci.edu:asdf/time/time-"
+#define ASDF_TIME_TIME_TAG_BASE "tag:stsci.edu:asdf/time/time-"
 
 /**
  * The time tag written by libasdf, and the newest version it reads.
  *
- * Older versions (``ASDF_CORE_TIME_TAG_BASE`` ``"1.x.0"``) are also recognized
+ * Older versions (``ASDF_TIME_TIME_TAG_BASE`` ``"1.x.0"``) are also recognized
  * when reading; see the ``ASDF_REGISTER_EXTENSION`` call in ``time.c``.
  */
-#define ASDF_CORE_TIME_TAG ASDF_CORE_TIME_TAG_BASE "1.4.0"
+#define ASDF_TIME_TIME_TAG ASDF_TIME_TIME_TAG_BASE "1.4.0"
 
 /** Maximum length in bytes of a time `asdf_time_t` ``value`` string. */
 #define ASDF_TIME_TIMESTR_MAXLEN 255
 
 ASDF_END_DECLS
 
-#endif /* ASDF_CORE_TIME_H */
+#endif /* ASDF_TIME_TIME_H */
