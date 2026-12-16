@@ -30,6 +30,8 @@ quoted: '2001-12-14'
 tagged_str: !!str 2001-12-14
 invalid_date: 2001-02-30
 invalid_month: 2001-13-01
+zero_month: 2001-00-01
+zero_day: 2001-12-00
 invalid_hour: 2001-12-14T24:00:00Z
 invalid_tz_hour: 2001-12-14T21:59:43+24:00
 single_digit_date_only: 2001-12-1

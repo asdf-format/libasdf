@@ -2489,6 +2489,8 @@ MU_TEST(test_timestamp_types) {
     CHECK_VALUE_TYPE("tagged_str", ASDF_VALUE_STRING);
     CHECK_VALUE_TYPE("invalid_date", ASDF_VALUE_STRING);
     CHECK_VALUE_TYPE("invalid_month", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("zero_month", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("zero_day", ASDF_VALUE_STRING);
     CHECK_VALUE_TYPE("invalid_hour", ASDF_VALUE_STRING);
     CHECK_VALUE_TYPE("invalid_tz_hour", ASDF_VALUE_STRING);
     CHECK_VALUE_TYPE("single_digit_date_only", ASDF_VALUE_STRING);

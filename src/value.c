@@ -3534,8 +3534,6 @@ cleanup:
 
 /** Timestamp helpers */
 
-#define MONTHS_PER_YEAR 12
-#define TM_YEAR_BASE 1900
 /* 1970-01-01 was a Thursday */
 #define EPOCH_WEEKDAY 4
 #define DAYS_PER_WEEK 7
@@ -3549,21 +3547,13 @@ static bool asdf_utc_offset_valid(int32_t utc_offset) {
 
 int asdf_timestamp_from_tm(
     asdf_timestamp_t *out, const struct tm *wall, int32_t nanoseconds, int32_t utc_offset) {
-    int64_t year = 0;
-    int64_t month = 0;
-
     if (UNLIKELY(
             !out || !wall || nanoseconds < 0 || nanoseconds >= ASDF_NANOSECONDS_PER_SECOND ||
             !asdf_utc_offset_valid(utc_offset)))
         return -1;
 
-    /* Normalize the month into the year, then let the remaining fields carry
-     * over naturally, as mktime does */
-    year = (int64_t)wall->tm_year + TM_YEAR_BASE + asdf_floor_div(wall->tm_mon, MONTHS_PER_YEAR);
-    month = asdf_floor_mod(wall->tm_mon, MONTHS_PER_YEAR) + 1;
-    out->seconds = asdf_time_seconds_from_civil(
-                       year, (int)month, wall->tm_mday, wall->tm_hour, wall->tm_min, wall->tm_sec) -
-                   utc_offset;
+    /* Out-of-range fields carry over, as with mktime */
+    out->seconds = asdf_time_seconds_from_tm(wall) - utc_offset;
     out->nanoseconds = nanoseconds;
     out->utc_offset = utc_offset;
     out->flags = 0;
@@ -3596,11 +3586,11 @@ int asdf_timestamp_to_tm(const asdf_timestamp_t *timestamp, struct tm *out, bool
     seconds_of_day = asdf_floor_mod(seconds, ASDF_SECONDS_PER_DAY);
     asdf_time_civil_from_days(days, &year, &month, &day);
 
-    if (year - TM_YEAR_BASE > INT_MAX || year - TM_YEAR_BASE < INT_MIN)
+    if (year - ASDF_TM_YEAR_BASE > INT_MAX || year - ASDF_TM_YEAR_BASE < INT_MIN)
         return -1;
 
     memset(out, 0, sizeof(*out));
-    out->tm_year = (int)(year - TM_YEAR_BASE);
+    out->tm_year = (int)(year - ASDF_TM_YEAR_BASE);
     out->tm_mon = month - 1;
     out->tm_mday = day;
     out->tm_hour = (int)(seconds_of_day / ASDF_SECONDS_PER_HOUR);

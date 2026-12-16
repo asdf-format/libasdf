@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "event.h"
 #include "file.h"
@@ -996,16 +997,14 @@ void asdf_yaml_format_float(char *buf, size_t size, double val, bool single) {
 #define TIMESTAMP_MAX_UTC_OFFSET ASDF_SECONDS_PER_DAY
 
 
-/* Intermediate representation used during timestamp parsing; this will later
- * be converted to an asdf_timestamp_t which represents the time simply as
- * seconds (in Unix time) and nanoseconds (plus offset) */
+/* Intermediate representation used during timestamp parsing: the date and
+ * time as written, plus additional fields for what ``struct tm`` does not
+ * support, including the ``asdf_timestamp_t`` flags.  This is later converted
+ * to an asdf_timestamp_t, which represents the time simply as seconds (in
+ * Unix time) and nanoseconds (plus offset).
+ */
 typedef struct {
-    int year;
-    int month;
-    int day;
-    int hour;
-    int minute;
-    int second;
+    struct tm tm;
     int32_t nanoseconds;
     int32_t utc_offset;
     uint32_t flags;
@@ -1042,9 +1041,9 @@ static bool parse_timestamp_time(const char **ptr, const char *end, timestamp_fi
     if (cur == *ptr && !asdf_scan_char(&cur, end, 'T') && !asdf_scan_char(&cur, end, 't'))
         return false;
 
-    if (!asdf_scan_uint(&cur, end, 1, 2, &fields->hour) || !asdf_scan_char(&cur, end, ':') ||
-        !asdf_scan_uint(&cur, end, 2, 2, &fields->minute) || !asdf_scan_char(&cur, end, ':') ||
-        !asdf_scan_uint(&cur, end, 2, 2, &fields->second))
+    if (!asdf_scan_uint(&cur, end, 1, 2, &fields->tm.tm_hour) || !asdf_scan_char(&cur, end, ':') ||
+        !asdf_scan_uint(&cur, end, 2, 2, &fields->tm.tm_min) || !asdf_scan_char(&cur, end, ':') ||
+        !asdf_scan_uint(&cur, end, 2, 2, &fields->tm.tm_sec))
         return false;
 
     parse_timestamp_fraction(&cur, end, &fields->nanoseconds);
@@ -1097,23 +1096,14 @@ static bool parse_timestamp_tz(const char **ptr, const char *end, timestamp_fiel
 
 
 static bool timestamp_fields_valid(const timestamp_fields_t *fields) {
-    /* All fields are non-negative as parsed; a second of 60 is a leap second */
-    return fields->month >= 1 && fields->month <= 12 && fields->day >= 1 &&
-           fields->day <= asdf_time_days_in_month(fields->year, fields->month) &&
-           fields->hour <= 23 && fields->minute <= 59 && fields->second <= 60;
-}
+    const struct tm *tm = &fields->tm;
 
-
-/* The UTC instant of the fields, in seconds since the Unix epoch */
-static int64_t timestamp_fields_seconds(const timestamp_fields_t *fields) {
-    return asdf_time_seconds_from_civil(
-               fields->year,
-               fields->month,
-               fields->day,
-               fields->hour,
-               fields->minute,
-               fields->second) -
-           fields->utc_offset;
+    /* All fields are non-negative as parsed, except tm_mon which is -1 for a
+     * month of 00; a second of 60 is a leap second */
+    return (
+        (tm->tm_mon >= 0 && tm->tm_mon < ASDF_MONTHS_PER_YEAR) &&
+        (tm->tm_mday >= 1 && tm->tm_mday <= asdf_time_days_in_month_tm(tm)) &&
+        (tm->tm_hour <= 23 && tm->tm_min <= 59 && tm->tm_sec <= 60));
 }
 
 
@@ -1125,10 +1115,13 @@ bool asdf_yaml_scalar_is_timestamp(const char *scalar, size_t len, asdf_timestam
     if (!scalar || len < TIMESTAMP_DATE_ONLY_LEN)
         return false;
 
-    if (!asdf_scan_uint(&ptr, end, YEAR_DIGITS, YEAR_DIGITS, &fields.year) ||
-        !asdf_scan_char(&ptr, end, '-') || !asdf_scan_uint(&ptr, end, 1, 2, &fields.month) ||
-        !asdf_scan_char(&ptr, end, '-') || !asdf_scan_uint(&ptr, end, 1, 2, &fields.day))
+    if (!asdf_scan_uint(&ptr, end, YEAR_DIGITS, YEAR_DIGITS, &fields.tm.tm_year) ||
+        !asdf_scan_char(&ptr, end, '-') || !asdf_scan_uint(&ptr, end, 1, 2, &fields.tm.tm_mon) ||
+        !asdf_scan_char(&ptr, end, '-') || !asdf_scan_uint(&ptr, end, 1, 2, &fields.tm.tm_mday))
         return false;
+
+    fields.tm.tm_year -= ASDF_TM_YEAR_BASE;
+    fields.tm.tm_mon -= 1;
 
     if (ptr == end) {
         /* The date-only form requires two-digit months and days */
@@ -1148,7 +1141,7 @@ bool asdf_yaml_scalar_is_timestamp(const char *scalar, size_t len, asdf_timestam
     if (!value)
         return true;
 
-    value->seconds = timestamp_fields_seconds(&fields);
+    value->seconds = asdf_time_seconds_from_tm(&fields.tm) - fields.utc_offset;
     value->nanoseconds = fields.nanoseconds;
     value->utc_offset = fields.utc_offset;
     value->flags = fields.flags;

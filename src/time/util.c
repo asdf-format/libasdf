@@ -58,12 +58,16 @@ int64_t asdf_time_days_from_civil(int64_t year, int month, int day) {
 }
 
 
-int64_t asdf_time_seconds_from_civil(
-    int64_t year, int month, int64_t day, int64_t hour, int64_t minute, int64_t second) {
-    /* days_from_civil is linear in the day, so out-of-range days carry over */
-    int64_t days = asdf_time_days_from_civil(year, month, 1) + day - 1;
-    return (days * ASDF_SECONDS_PER_DAY) + (hour * ASDF_SECONDS_PER_HOUR) +
-           (minute * ASDF_SECONDS_PER_MINUTE) + second;
+int64_t asdf_time_seconds_from_tm(const struct tm *tm) {
+    /* Carry the month into the year; days_from_civil is linear in the day,
+     * so the remaining fields carry over just by adding them up */
+    int64_t year = (int64_t)tm->tm_year + ASDF_TM_YEAR_BASE +
+                   asdf_floor_div(tm->tm_mon, ASDF_MONTHS_PER_YEAR);
+    int month = (int)asdf_floor_mod(tm->tm_mon, ASDF_MONTHS_PER_YEAR) + 1;
+    int64_t days = asdf_time_days_from_civil(year, month, 1) + tm->tm_mday - 1;
+
+    return (days * ASDF_SECONDS_PER_DAY) + ((int64_t)tm->tm_hour * ASDF_SECONDS_PER_HOUR) +
+           ((int64_t)tm->tm_min * ASDF_SECONDS_PER_MINUTE) + tm->tm_sec;
 }
 
 
