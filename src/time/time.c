@@ -10,7 +10,6 @@
 
 #include "stc/cregex.h"
 
-#include "./asdf.h"
 #include "./time.h"
 
 #include "../error.h"
@@ -1164,8 +1163,14 @@ static asdf_value_err_t asdf_time_deserialize(
         return ASDF_VALUE_ERR_OOM;
     }
 
-    /* Capture the inferred type of the value for use later */
+    /* Capture the inferred type of the value for use later; an unquoted
+     * ISO-like value may resolve as a YAML timestamp, but for present
+     * purposes (see validate_or_guess_time_format) it is treated as a raw
+     * string to parse according to the time's format */
     asdf_value_type_t value_type = asdf_value_get_type(prop);
+
+    if (value_type == ASDF_VALUE_TIMESTAMP)
+        value_type = ASDF_VALUE_STRING;
 
     /* Capture the original scalar text verbatim regardless of the inferred YAML
      * type; the raw representation is exactly what the time format parsers

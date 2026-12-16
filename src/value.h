@@ -1,11 +1,8 @@
 #pragma once
 
 #include <limits.h>
-#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
-
-#include <libfyaml.h>
 
 #include "asdf/extension.h"
 #include "asdf/value.h" // IWYU pragma: export
@@ -156,6 +153,16 @@ ASDF_NODE_OF_VALUE_TYPE(uint64, uint64_t, "%" PRIu64)
 /** Floats are emitted using `asdf_yaml_format_float` */
 ASDF_LOCAL struct fy_node *asdf_node_of_float(struct fy_document *doc, float val);
 ASDF_LOCAL struct fy_node *asdf_node_of_double(struct fy_document *doc, double val);
+
+/* This looks a little different from the other ``asdf_node_of_`` since it
+ * returns an asdf_value_err_t rather than an ``fy_node *`` directly.
+ *
+ * This might have been a better interface for the others as well, since
+ * one might want to express different errors if the value can't be represented
+ * in YAML.  That just hasn't been as much an issue until adding timestamp.
+ */
+ASDF_LOCAL asdf_value_err_t
+asdf_node_of_timestamp(struct fy_document *doc, const asdf_timestamp_t *val, struct fy_node **out);
 
 /**
  * Utility to wrap empty container value workaround

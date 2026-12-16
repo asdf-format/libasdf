@@ -289,6 +289,7 @@ test_version_unit_LDADD = $(unit_test_ldadd)
 # test-yaml.unit
 test_yaml_unit_SOURCES = \
     test-yaml.c \
+    $(top_srcdir)/src/time/util.c \
     $(top_srcdir)/src/yaml.c
 test_yaml_unit_CPPFLAGS = $(unit_test_cppflags)
 test_yaml_unit_CFLAGS = $(unit_test_cflags)
@@ -457,6 +458,7 @@ EXTRA_DIST += \
     fixtures/test-write-file.asdf \
     fixtures/tiles.asdf \
     fixtures/time.asdf \
+    fixtures/timestamps.asdf \
     fixtures/trivial-extension.asdf \
     fixtures/value-types.asdf \
     fixtures/verify-checksums/255-2-blocks.verify-checksums.txt \

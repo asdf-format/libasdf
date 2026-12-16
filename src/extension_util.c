@@ -1,6 +1,4 @@
 #include <stdbool.h>
-#include <stdlib.h>
-#include <string.h>
 
 #include "extension_util.h"
 #include "log.h"
@@ -85,6 +83,15 @@ static bool is_equivalent_type(asdf_value_type_t type, asdf_value_type_t expecte
     case ASDF_VALUE_INT8:
         switch (type) {
         case ASDF_VALUE_INT8:
+            return true;
+        default:
+            return false;
+        }
+    case ASDF_VALUE_STRING:
+        /* Timestamps can also be read as strings */
+        switch (type) {
+        case ASDF_VALUE_STRING:
+        case ASDF_VALUE_TIMESTAMP:
             return true;
         default:
             return false;
@@ -224,7 +231,7 @@ asdf_value_err_t asdf_get_optional_property(
 
 
 /**
- * Right now we don't don any parsing of the version part of the tag, but this will
+ * Right now we don't do any parsing of the version part of the tag, but this will
  * be useful for when we do...
 static bool is_simple_version(const char *version, size_t len) {
     if (!version || !*version)

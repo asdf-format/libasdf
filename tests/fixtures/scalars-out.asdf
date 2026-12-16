@@ -55,5 +55,12 @@ str_timestamp: '2001-12-14'
 str_merge: '<<'
 str_version: 1.2.3
 str_no_way: no way
+ts_utc: 2001-12-15T02:59:43.1Z
+ts_offset: 2001-12-14T21:59:43.1-05:00
+ts_offset_minutes: 2001-12-15T08:29:43+05:30
+ts_no_tz: 2001-12-15T02:59:43.000000001
+ts_date: 2002-12-14
+ts_epoch: 1970-01-01T00:00:00Z
+ts_pre_epoch: 1969-12-31T23:59:59.5Z
 'on': 1
 ...

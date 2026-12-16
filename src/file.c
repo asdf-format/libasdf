@@ -730,6 +730,7 @@ ASDF_IS_TYPE(uint32)
 ASDF_IS_TYPE(uint64)
 ASDF_IS_TYPE(float)
 ASDF_IS_TYPE(double)
+ASDF_IS_TYPE(timestamp)
 
 
 asdf_value_err_t asdf_get_mapping(asdf_file_t *file, const char *path, asdf_mapping_t **out) {
@@ -848,6 +849,18 @@ ASDF_GET_INT_TYPE(uint32);
 ASDF_GET_INT_TYPE(uint64);
 ASDF_GET_TYPE(float);
 ASDF_GET_TYPE(double);
+
+
+asdf_value_err_t asdf_get_timestamp(asdf_file_t *file, const char *path, asdf_timestamp_t *out) {
+    asdf_value_t *value = asdf_get_value(file, path);
+
+    if (!value)
+        return ASDF_VALUE_ERR_NOT_FOUND;
+
+    asdf_value_err_t err = asdf_value_as_timestamp(value, out);
+    asdf_value_destroy(value);
+    return err;
+}
 
 
 bool asdf_is_extension_type(asdf_file_t *file, const char *path, asdf_extension_t *ext) {
@@ -985,6 +998,23 @@ ASDF_SET_TYPE(uint32, uint32_t);
 ASDF_SET_TYPE(uint64, uint64_t);
 ASDF_SET_TYPE(float, float);
 ASDF_SET_TYPE(double, double);
+
+
+asdf_value_err_t asdf_set_timestamp(
+    asdf_file_t *file, const char *path, const asdf_timestamp_t *timestamp) {
+    struct fy_document *tree = asdf_file_tree_document(file);
+    struct fy_node *node = NULL;
+
+    if (!tree)
+        return ASDF_VALUE_ERR_OOM;
+
+    asdf_value_err_t err = asdf_node_of_timestamp(tree, timestamp, &node);
+
+    if (err != ASDF_VALUE_OK)
+        return err;
+
+    return asdf_set_node(file, path, node);
+}
 
 
 asdf_value_err_t asdf_set_mapping(asdf_file_t *file, const char *path, asdf_mapping_t *mapping) {

@@ -90,6 +90,7 @@
     <elf-symbol name='asdf_get_string' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_get_string0' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_get_time' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_get_timestamp' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_get_uint16' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_get_uint32' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_get_uint64' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
@@ -123,6 +124,7 @@
     <elf-symbol name='asdf_is_software' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_is_string' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_is_time' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_is_timestamp' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_is_uint16' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_is_uint32' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_is_uint64' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
@@ -153,6 +155,7 @@
     <elf-symbol name='asdf_mapping_set_string' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_mapping_set_string0' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_mapping_set_style' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_mapping_set_timestamp' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_mapping_set_uint16' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_mapping_set_uint32' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_mapping_set_uint64' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
@@ -224,6 +227,7 @@
     <elf-symbol name='asdf_sequence_append_sequence' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_sequence_append_string' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_sequence_append_string0' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_sequence_append_timestamp' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_sequence_append_uint16' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_sequence_append_uint32' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_sequence_append_uint64' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
@@ -272,6 +276,7 @@
     <elf-symbol name='asdf_set_string' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_set_string0' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_set_time' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_set_timestamp' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_set_uint16' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_set_uint32' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_set_uint64' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
@@ -291,6 +296,11 @@
     <elf-symbol name='asdf_time_destroy' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_time_format_string' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_time_parse' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_timestamp_from_timespec' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_timestamp_from_tm' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_timestamp_now' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_timestamp_to_timespec' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_timestamp_to_tm' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_as_bool' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_as_datatype' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_as_double' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
@@ -312,6 +322,7 @@
     <elf-symbol name='asdf_value_as_string' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_as_string0' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_as_time' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_value_as_timestamp' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_as_type' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_as_uint16' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_as_uint32' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
@@ -349,6 +360,7 @@
     <elf-symbol name='asdf_value_is_software' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_is_string' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_is_time' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_value_is_timestamp' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_is_type' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_is_uint16' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_is_uint32' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
@@ -374,6 +386,7 @@
     <elf-symbol name='asdf_value_of_string' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_of_string0' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_of_time' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
+    <elf-symbol name='asdf_value_of_timestamp' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_of_uint16' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_of_uint32' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
     <elf-symbol name='asdf_value_of_uint64' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes'/>
@@ -1268,7 +1281,7 @@
       <enumerator name='ASDF_VALUE_ERR_OOM' value='5'/>
       <enumerator name='ASDF_VALUE_ERR_READ_ONLY' value='6'/>
     </enum-decl>
-    <enum-decl name='asdf_value_type_t' naming-typedef-id='f0b0cc12' size-in-bits='32' alignment-in-bits='32' hash='c80fc0c4416f47cd' id='ec8c1c7e'>
+    <enum-decl name='asdf_value_type_t' naming-typedef-id='f0b0cc12' size-in-bits='32' alignment-in-bits='32' hash='7cdc19c401726f4f' id='ec8c1c7e'>
       <underlying-type type-id='9cac1fee'/>
       <enumerator name='ASDF_VALUE_UNKNOWN' value='0'/>
       <enumerator name='ASDF_VALUE_SEQUENCE' value='1'/>
@@ -1288,6 +1301,7 @@
       <enumerator name='ASDF_VALUE_FLOAT' value='15'/>
       <enumerator name='ASDF_VALUE_DOUBLE' value='16'/>
       <enumerator name='ASDF_VALUE_EXTENSION' value='17'/>
+      <enumerator name='ASDF_VALUE_TIMESTAMP' value='18'/>
     </enum-decl>
     <enum-decl name='asdf_yaml_node_style_t' naming-typedef-id='346c3b50' size-in-bits='32' alignment-in-bits='32' hash='70629796a4cca068' id='b7c403b4'>
       <underlying-type type-id='9cac1fee'/>
@@ -1369,7 +1383,7 @@
         <var-decl name='history' type-id='dd95af82' visibility='default'/>
       </data-member>
     </class-decl>
-    <class-decl name='asdf_value' is-struct='yes' visibility='default' size-in-bits='576' hash='e67e6f9fcdf16975' id='39adcf51'>
+    <class-decl name='asdf_value' is-struct='yes' visibility='default' size-in-bits='576' hash='de9e2038e691914c' id='39adcf51'>
       <data-member access='public' layout-offset-in-bits='0'>
         <var-decl name='file' type-id='b14ada4d' visibility='default'/>
       </data-member>
@@ -1423,7 +1437,7 @@
     <typedef-decl name='asdf_meta_t' type-id='541927ae' size-in-bits='192' id='7bb86559'/>
     <typedef-decl name='asdf_value_err_t' type-id='e2d39d9f' size-in-bits='32' alignment-in-bits='32' hash='4a44fd5e23ef5430' id='88078e53'/>
     <typedef-decl name='asdf_value_t' type-id='39adcf51' size-in-bits='576' id='91afc33f'/>
-    <typedef-decl name='asdf_value_type_t' type-id='ec8c1c7e' size-in-bits='32' alignment-in-bits='32' hash='c80fc0c4416f47cd' id='f0b0cc12'/>
+    <typedef-decl name='asdf_value_type_t' type-id='ec8c1c7e' size-in-bits='32' alignment-in-bits='32' hash='7cdc19c401726f4f' id='f0b0cc12'/>
     <typedef-decl name='asdf_yaml_node_style_t' type-id='b7c403b4' size-in-bits='32' alignment-in-bits='32' hash='70629796a4cca068' id='346c3b50'/>
     <typedef-decl name='int64_t' type-id='0c9942d2' size-in-bits='64' hash='b119fe0931d2ee10' id='9da381c4'/>
     <typedef-decl name='off_t' type-id='79989e9c' size-in-bits='64' hash='b119fe0931d2ee10' id='ad707ada'/>
@@ -2185,74 +2199,6 @@
       <return type-id='48b5725f'/>
     </function-decl>
   </abi-instr>
-  <abi-instr address-size='64' path='src/core/time.c' language='LANG_C11'>
-    <pointer-type-def type-id='cb759bb5' size-in-bits='64' hash='760ac3e6f2bcff15' id='e082ee30'/>
-    <pointer-type-def type-id='e082ee30' size-in-bits='64' hash='760eded2f66778f2' id='881cd2ee'/>
-    <pointer-type-def type-id='ebe2b73d' size-in-bits='64' hash='dcef016069089c1f' id='6ce63935'/>
-    <function-decl name='asdf_time_parse' mangled-name='asdf_time_parse' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_parse' hash='c745a849cd3cf729'>
-      <parameter type-id='e082ee30' name='time'/>
-      <return type-id='95e97e5e'/>
-    </function-decl>
-    <function-decl name='asdf_time_format_string' mangled-name='asdf_time_format_string' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_format_string' hash='51a79162ee3d2248'>
-      <parameter type-id='d43816a7' name='format'/>
-      <return type-id='80f4b756'/>
-    </function-decl>
-    <function-decl name='asdf_time_copy' mangled-name='asdf_time_copy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_copy' hash='c4e5ad7b0d26845f'>
-      <parameter type-id='b14ada4d' name='file'/>
-      <parameter type-id='ebe2b73d' name='src'/>
-      <return type-id='e082ee30'/>
-    </function-decl>
-    <function-decl name='asdf_time_array_copy' mangled-name='asdf_time_array_copy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_array_copy' hash='057fa2fbfc396103'>
-      <parameter type-id='b14ada4d' name='file'/>
-      <parameter type-id='6ce63935' name='src'/>
-      <return type-id='881cd2ee'/>
-    </function-decl>
-    <function-decl name='asdf_get_time' mangled-name='asdf_get_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_get_time' hash='054efa4b9bec28dc'>
-      <parameter type-id='b14ada4d' name='file'/>
-      <parameter type-id='80f4b756' name='path'/>
-      <parameter type-id='881cd2ee' name='out'/>
-      <return type-id='88078e53'/>
-    </function-decl>
-    <function-decl name='asdf_set_time' mangled-name='asdf_set_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_set_time' hash='16fc928f9394159a'>
-      <parameter type-id='b14ada4d' name='file'/>
-      <parameter type-id='80f4b756' name='path'/>
-      <parameter type-id='ebe2b73d' name='obj'/>
-      <return type-id='88078e53'/>
-    </function-decl>
-    <function-decl name='asdf_value_as_time' mangled-name='asdf_value_as_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_as_time' hash='9ed1b34a6d82ac7b'>
-      <parameter type-id='4c28b278' name='value'/>
-      <parameter type-id='881cd2ee' name='out'/>
-      <return type-id='88078e53'/>
-    </function-decl>
-    <function-decl name='asdf_value_of_time' mangled-name='asdf_value_of_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_of_time' hash='a30ee00daa58f0ee'>
-      <parameter type-id='b14ada4d' name='file'/>
-      <parameter type-id='ebe2b73d' name='obj'/>
-      <return type-id='4c28b278'/>
-    </function-decl>
-    <function-decl name='asdf_is_time' mangled-name='asdf_is_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_is_time' hash='8cf72cc8fb2c9293'>
-      <parameter type-id='b14ada4d' name='file'/>
-      <parameter type-id='80f4b756' name='path'/>
-      <return type-id='c894953d'/>
-    </function-decl>
-    <function-decl name='asdf_time_copy_into' mangled-name='asdf_time_copy_into' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_copy_into' hash='a8ab7bafefe0edb7'>
-      <parameter type-id='b14ada4d' name='file'/>
-      <parameter type-id='ebe2b73d' name='src'/>
-      <parameter type-id='e082ee30' name='dst'/>
-      <return type-id='c894953d'/>
-    </function-decl>
-    <function-decl name='asdf_value_is_time' mangled-name='asdf_value_is_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_is_time' hash='76c0e62d8382e075'>
-      <parameter type-id='4c28b278' name='value'/>
-      <return type-id='c894953d'/>
-    </function-decl>
-    <function-decl name='asdf_time_deinit' mangled-name='asdf_time_deinit' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_deinit' hash='42b5560e3ae57945'>
-      <parameter type-id='e082ee30' name='object'/>
-      <return type-id='48b5725f'/>
-    </function-decl>
-    <function-decl name='asdf_time_destroy' mangled-name='asdf_time_destroy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_destroy' hash='42b5560e3ae57945'>
-      <parameter type-id='e082ee30' name='object'/>
-      <return type-id='48b5725f'/>
-    </function-decl>
-  </abi-instr>
   <abi-instr address-size='64' path='src/error.c' language='LANG_C11'>
     <enum-decl name='asdf_error_code_t' naming-typedef-id='6b98346e' size-in-bits='32' alignment-in-bits='32' hash='1918b674755faedf' id='c6d0dba2'>
       <underlying-type type-id='9cac1fee'/>
@@ -2376,7 +2322,7 @@
     </function-decl>
   </abi-instr>
   <abi-instr address-size='64' path='src/extension_util.c' language='LANG_C11'>
-    <function-decl name='asdf_get_required_property' mangled-name='asdf_get_required_property' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_get_required_property' hash='77787aa8984b6806'>
+    <function-decl name='asdf_get_required_property' mangled-name='asdf_get_required_property' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_get_required_property' hash='b9acd52484693832'>
       <parameter type-id='241167d5' name='mapping'/>
       <parameter type-id='80f4b756' name='name'/>
       <parameter type-id='f0b0cc12' name='type'/>
@@ -2384,7 +2330,7 @@
       <parameter type-id='eaa32e2f' name='out'/>
       <return type-id='88078e53'/>
     </function-decl>
-    <function-decl name='asdf_get_optional_property' mangled-name='asdf_get_optional_property' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_get_optional_property' hash='77787aa8984b6806'>
+    <function-decl name='asdf_get_optional_property' mangled-name='asdf_get_optional_property' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_get_optional_property' hash='b9acd52484693832'>
       <parameter type-id='241167d5' name='mapping'/>
       <parameter type-id='80f4b756' name='name'/>
       <parameter type-id='f0b0cc12' name='type'/>
@@ -2394,12 +2340,30 @@
     </function-decl>
   </abi-instr>
   <abi-instr address-size='64' path='src/file.c' language='LANG_C11'>
+    <class-decl name='asdf_timestamp_t' is-struct='yes' naming-typedef-id='611a96c6' visibility='default' size-in-bits='192' hash='9424f17cded74030' id='6fc9bfeb'>
+      <data-member access='public' layout-offset-in-bits='0'>
+        <var-decl name='seconds' type-id='9da381c4' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='64'>
+        <var-decl name='nanoseconds' type-id='3ff5601b' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='96'>
+        <var-decl name='utc_offset' type-id='3ff5601b' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='128'>
+        <var-decl name='flags' type-id='8f92235e' visibility='default'/>
+      </data-member>
+    </class-decl>
     <typedef-decl name='asdf_depth_t' type-id='9da381c4' size-in-bits='64' hash='b119fe0931d2ee10' id='ef85e943'/>
+    <typedef-decl name='asdf_timestamp_t' type-id='6fc9bfeb' size-in-bits='192' id='611a96c6'/>
     <typedef-decl name='asdf_value_pred_t' type-id='eef06faa' size-in-bits='64' hash='fd7a63c0c6c822c4' id='55806fb9'/>
     <pointer-type-def type-id='241167d5' size-in-bits='64' hash='661a254854423263' id='c666b66d'/>
     <pointer-type-def type-id='2f407acc' size-in-bits='64' hash='16e492289e8fb1ce' id='48817812'/>
+    <pointer-type-def type-id='611a96c6' size-in-bits='64' hash='32b1cccaab3cf608' id='b07a693b'/>
     <pointer-type-def type-id='b5b387ef' size-in-bits='64' hash='fd7a63c0c6c822c4' id='eef06faa'/>
     <pointer-type-def type-id='c894953d' size-in-bits='64' hash='9c0e3f8596726a0b' id='d8e6b335'/>
+    <qualified-type-def type-id='611a96c6' const='yes' hash='690b84838ba0a081' id='4ef08b16'/>
+    <pointer-type-def type-id='4ef08b16' size-in-bits='64' hash='236aae471b192e29' id='80ab2f74'/>
     <pointer-type-def type-id='80f4b756' size-in-bits='64' hash='cea1d4b0943594a3' id='7d3cd834'/>
     <pointer-type-def type-id='a0eb0f08' size-in-bits='64' hash='dd31f93f4361bc41' id='7408d286'/>
     <pointer-type-def type-id='a6c45d85' size-in-bits='64' hash='5022839615992ac0' id='361f7a7d'/>
@@ -2549,6 +2513,11 @@
       <parameter type-id='80f4b756' name='path'/>
       <return type-id='c894953d'/>
     </function-decl>
+    <function-decl name='asdf_is_timestamp' mangled-name='asdf_is_timestamp' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_is_timestamp' hash='8cf72cc8fb2c9293'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='80f4b756' name='path'/>
+      <return type-id='c894953d'/>
+    </function-decl>
     <function-decl name='asdf_get_mapping' mangled-name='asdf_get_mapping' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_get_mapping' hash='f338bb48588fb36f'>
       <parameter type-id='b14ada4d' name='file'/>
       <parameter type-id='80f4b756' name='path'/>
@@ -2651,6 +2620,12 @@
       <parameter type-id='b14ada4d' name='file'/>
       <parameter type-id='80f4b756' name='path'/>
       <parameter type-id='7408d286' name='out'/>
+      <return type-id='88078e53'/>
+    </function-decl>
+    <function-decl name='asdf_get_timestamp' mangled-name='asdf_get_timestamp' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_get_timestamp' hash='66e79a2e62387afd'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='80f4b756' name='path'/>
+      <parameter type-id='b07a693b' name='out'/>
       <return type-id='88078e53'/>
     </function-decl>
     <function-decl name='asdf_is_extension_type' mangled-name='asdf_is_extension_type' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_is_extension_type' hash='dc9cbf94aabb1ddd'>
@@ -2761,6 +2736,12 @@
       <parameter type-id='b14ada4d' name='file'/>
       <parameter type-id='80f4b756' name='path'/>
       <parameter type-id='a0eb0f08' name='value'/>
+      <return type-id='88078e53'/>
+    </function-decl>
+    <function-decl name='asdf_set_timestamp' mangled-name='asdf_set_timestamp' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_set_timestamp' hash='f31db8cd9ee16997'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='80f4b756' name='path'/>
+      <parameter type-id='80ab2f74' name='timestamp'/>
       <return type-id='88078e53'/>
     </function-decl>
     <function-decl name='asdf_set_mapping' mangled-name='asdf_set_mapping' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_set_mapping' hash='81f4f5c749db346e'>
@@ -2903,6 +2884,74 @@
       <return type-id='48b5725f'/>
     </function-decl>
   </abi-instr>
+  <abi-instr address-size='64' path='src/time/time.c' language='LANG_C11'>
+    <pointer-type-def type-id='cb759bb5' size-in-bits='64' hash='760ac3e6f2bcff15' id='e082ee30'/>
+    <pointer-type-def type-id='e082ee30' size-in-bits='64' hash='760eded2f66778f2' id='881cd2ee'/>
+    <pointer-type-def type-id='ebe2b73d' size-in-bits='64' hash='dcef016069089c1f' id='6ce63935'/>
+    <function-decl name='asdf_time_parse' mangled-name='asdf_time_parse' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_parse' hash='c745a849cd3cf729'>
+      <parameter type-id='e082ee30' name='time'/>
+      <return type-id='95e97e5e'/>
+    </function-decl>
+    <function-decl name='asdf_time_format_string' mangled-name='asdf_time_format_string' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_format_string' hash='51a79162ee3d2248'>
+      <parameter type-id='d43816a7' name='format'/>
+      <return type-id='80f4b756'/>
+    </function-decl>
+    <function-decl name='asdf_time_copy' mangled-name='asdf_time_copy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_copy' hash='c4e5ad7b0d26845f'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='ebe2b73d' name='src'/>
+      <return type-id='e082ee30'/>
+    </function-decl>
+    <function-decl name='asdf_time_array_copy' mangled-name='asdf_time_array_copy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_array_copy' hash='057fa2fbfc396103'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='6ce63935' name='src'/>
+      <return type-id='881cd2ee'/>
+    </function-decl>
+    <function-decl name='asdf_get_time' mangled-name='asdf_get_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_get_time' hash='054efa4b9bec28dc'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='80f4b756' name='path'/>
+      <parameter type-id='881cd2ee' name='out'/>
+      <return type-id='88078e53'/>
+    </function-decl>
+    <function-decl name='asdf_set_time' mangled-name='asdf_set_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_set_time' hash='16fc928f9394159a'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='80f4b756' name='path'/>
+      <parameter type-id='ebe2b73d' name='obj'/>
+      <return type-id='88078e53'/>
+    </function-decl>
+    <function-decl name='asdf_value_as_time' mangled-name='asdf_value_as_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_as_time' hash='9ed1b34a6d82ac7b'>
+      <parameter type-id='4c28b278' name='value'/>
+      <parameter type-id='881cd2ee' name='out'/>
+      <return type-id='88078e53'/>
+    </function-decl>
+    <function-decl name='asdf_value_of_time' mangled-name='asdf_value_of_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_of_time' hash='a30ee00daa58f0ee'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='ebe2b73d' name='obj'/>
+      <return type-id='4c28b278'/>
+    </function-decl>
+    <function-decl name='asdf_is_time' mangled-name='asdf_is_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_is_time' hash='8cf72cc8fb2c9293'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='80f4b756' name='path'/>
+      <return type-id='c894953d'/>
+    </function-decl>
+    <function-decl name='asdf_time_copy_into' mangled-name='asdf_time_copy_into' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_copy_into' hash='a8ab7bafefe0edb7'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='ebe2b73d' name='src'/>
+      <parameter type-id='e082ee30' name='dst'/>
+      <return type-id='c894953d'/>
+    </function-decl>
+    <function-decl name='asdf_value_is_time' mangled-name='asdf_value_is_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_is_time' hash='76c0e62d8382e075'>
+      <parameter type-id='4c28b278' name='value'/>
+      <return type-id='c894953d'/>
+    </function-decl>
+    <function-decl name='asdf_time_deinit' mangled-name='asdf_time_deinit' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_deinit' hash='42b5560e3ae57945'>
+      <parameter type-id='e082ee30' name='object'/>
+      <return type-id='48b5725f'/>
+    </function-decl>
+    <function-decl name='asdf_time_destroy' mangled-name='asdf_time_destroy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_destroy' hash='42b5560e3ae57945'>
+      <parameter type-id='e082ee30' name='object'/>
+      <return type-id='48b5725f'/>
+    </function-decl>
+  </abi-instr>
   <abi-instr address-size='64' path='src/util.c' language='LANG_C11'>
     <function-decl name='asdf_free' mangled-name='asdf_free' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_free' hash='7f32ffea222edbe7'>
       <parameter type-id='eaa32e2f'/>
@@ -2970,12 +3019,18 @@
     <pointer-type-def type-id='721c32d4' size-in-bits='64' hash='28a0b20479401dc5' id='a06445da'/>
     <qualified-type-def type-id='b59d7dce' const='yes' hash='86827e66a8bd4e2d' id='d0fa5dde'/>
     <pointer-type-def type-id='d0fa5dde' size-in-bits='64' hash='8d7e925f2a433970' id='ee21e71c'/>
+    <qualified-type-def type-id='a9c79a1f' const='yes' hash='bab7e12c9662709b' id='cd087e36'/>
+    <pointer-type-def type-id='cd087e36' size-in-bits='64' hash='977f4d367b98a605' id='e05e8614'/>
+    <qualified-type-def type-id='dddf6ca2' const='yes' hash='6d30d2c0485b21b8' id='e824a34f'/>
+    <pointer-type-def type-id='e824a34f' size-in-bits='64' hash='934b82f269d593b3' id='d6ad37ff'/>
     <qualified-type-def type-id='149c6638' const='yes' hash='36aafc789d4497aa' id='b01a5ac8'/>
     <pointer-type-def type-id='b01a5ac8' size-in-bits='64' hash='b701c601d134bee8' id='1b7d11c6'/>
     <qualified-type-def type-id='8f92235e' const='yes' hash='c615287ae67f9bdd' id='b9930aae'/>
     <pointer-type-def type-id='b9930aae' size-in-bits='64' hash='1a33a64521c642b5' id='a6798dcc'/>
     <qualified-type-def type-id='b96825af' const='yes' hash='5a6582fbecdbfc78' id='2b61797f'/>
     <pointer-type-def type-id='2b61797f' size-in-bits='64' hash='d2a42ec7d4838233' id='9f7200cf'/>
+    <pointer-type-def type-id='a9c79a1f' size-in-bits='64' hash='abfdebaa4180c5b7' id='3d83ba87'/>
+    <pointer-type-def type-id='dddf6ca2' size-in-bits='64' hash='0450557ac0931bcf' id='d915a820'/>
     <function-decl name='asdf_value_destroy' mangled-name='asdf_value_destroy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_destroy' hash='fcbe0c63868d38f7'>
       <parameter type-id='4c28b278' name='value'/>
       <return type-id='48b5725f'/>
@@ -3127,6 +3182,12 @@
       <parameter type-id='241167d5' name='mapping'/>
       <parameter type-id='80f4b756' name='key'/>
       <parameter type-id='a0eb0f08' name='value'/>
+      <return type-id='88078e53'/>
+    </function-decl>
+    <function-decl name='asdf_mapping_set_timestamp' mangled-name='asdf_mapping_set_timestamp' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_mapping_set_timestamp' hash='23e6496da4377737'>
+      <parameter type-id='241167d5' name='mapping'/>
+      <parameter type-id='80f4b756' name='key'/>
+      <parameter type-id='80ab2f74' name='value'/>
       <return type-id='88078e53'/>
     </function-decl>
     <function-decl name='asdf_mapping_set_mapping' mangled-name='asdf_mapping_set_mapping' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_mapping_set_mapping' hash='3ddebc981d64246c'>
@@ -3293,6 +3354,11 @@
       <parameter type-id='a0eb0f08' name='value'/>
       <return type-id='88078e53'/>
     </function-decl>
+    <function-decl name='asdf_sequence_append_timestamp' mangled-name='asdf_sequence_append_timestamp' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_sequence_append_timestamp' hash='83f09627f26e64f5'>
+      <parameter type-id='2f407acc' name='sequence'/>
+      <parameter type-id='80ab2f74' name='value'/>
+      <return type-id='88078e53'/>
+    </function-decl>
     <function-decl name='asdf_sequence_append_mapping' mangled-name='asdf_sequence_append_mapping' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_sequence_append_mapping' hash='7baf266329acbfe1'>
       <parameter type-id='2f407acc' name='sequence'/>
       <parameter type-id='241167d5' name='value'/>
@@ -3433,11 +3499,11 @@
       <parameter type-id='3ce506eb' name='ext'/>
       <return type-id='4c28b278'/>
     </function-decl>
-    <function-decl name='asdf_value_get_type' mangled-name='asdf_value_get_type' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_get_type' hash='4b2e56ee51cffb82'>
+    <function-decl name='asdf_value_get_type' mangled-name='asdf_value_get_type' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_get_type' hash='0aecf448540805da'>
       <parameter type-id='4c28b278' name='value'/>
       <return type-id='f0b0cc12'/>
     </function-decl>
-    <function-decl name='asdf_value_type_string' mangled-name='asdf_value_type_string' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_type_string' hash='8326a1e106d51db5'>
+    <function-decl name='asdf_value_type_string' mangled-name='asdf_value_type_string' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_type_string' hash='dd54c50cb4db8aac'>
       <parameter type-id='f0b0cc12' name='type'/>
       <return type-id='80f4b756'/>
     </function-decl>
@@ -3578,12 +3644,21 @@
       <parameter type-id='7408d286' name='out'/>
       <return type-id='88078e53'/>
     </function-decl>
-    <function-decl name='asdf_value_is_type' mangled-name='asdf_value_is_type' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_is_type' hash='b590b8358238a86b'>
+    <function-decl name='asdf_value_is_timestamp' mangled-name='asdf_value_is_timestamp' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_is_timestamp' hash='76c0e62d8382e075'>
+      <parameter type-id='4c28b278' name='value'/>
+      <return type-id='c894953d'/>
+    </function-decl>
+    <function-decl name='asdf_value_as_timestamp' mangled-name='asdf_value_as_timestamp' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_as_timestamp' hash='37dc0747f6fb1631'>
+      <parameter type-id='4c28b278' name='value'/>
+      <parameter type-id='b07a693b' name='out'/>
+      <return type-id='88078e53'/>
+    </function-decl>
+    <function-decl name='asdf_value_is_type' mangled-name='asdf_value_is_type' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_is_type' hash='c3e0729008221a5a'>
       <parameter type-id='4c28b278' name='value'/>
       <parameter type-id='f0b0cc12' name='type'/>
       <return type-id='c894953d'/>
     </function-decl>
-    <function-decl name='asdf_value_as_type' mangled-name='asdf_value_as_type' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_as_type' hash='0f661ecf9188ef66'>
+    <function-decl name='asdf_value_as_type' mangled-name='asdf_value_as_type' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_as_type' hash='1125c56640f162dc'>
       <parameter type-id='4c28b278' name='value'/>
       <parameter type-id='f0b0cc12' name='type'/>
       <parameter type-id='eaa32e2f' name='out'/>
@@ -3659,6 +3734,11 @@
       <parameter type-id='a0eb0f08' name='value'/>
       <return type-id='4c28b278'/>
     </function-decl>
+    <function-decl name='asdf_value_of_timestamp' mangled-name='asdf_value_of_timestamp' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_of_timestamp' hash='faa98ba4a1b940bd'>
+      <parameter type-id='b14ada4d' name='file'/>
+      <parameter type-id='80ab2f74' name='value'/>
+      <return type-id='4c28b278'/>
+    </function-decl>
     <function-decl name='asdf_find_iter_init_ex' mangled-name='asdf_find_iter_init_ex' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_find_iter_init_ex' hash='ae65c8b169a88c7a'>
       <parameter type-id='4c28b278' name='root'/>
       <parameter type-id='55806fb9' name='pred'/>
@@ -3692,6 +3772,33 @@
       <parameter type-id='4c28b278' name='root'/>
       <parameter type-id='55806fb9' name='pred'/>
       <return type-id='4c28b278'/>
+    </function-decl>
+    <function-decl name='asdf_timestamp_from_tm' mangled-name='asdf_timestamp_from_tm' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_timestamp_from_tm' hash='b7fef876124e6cc7'>
+      <parameter type-id='b07a693b' name='out'/>
+      <parameter type-id='d6ad37ff' name='wall'/>
+      <parameter type-id='3ff5601b' name='nanoseconds'/>
+      <parameter type-id='3ff5601b' name='utc_offset'/>
+      <return type-id='95e97e5e'/>
+    </function-decl>
+    <function-decl name='asdf_timestamp_to_tm' mangled-name='asdf_timestamp_to_tm' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_timestamp_to_tm' hash='0bd7e3919f847169'>
+      <parameter type-id='80ab2f74' name='timestamp'/>
+      <parameter type-id='d915a820' name='out'/>
+      <parameter type-id='c894953d' name='local'/>
+      <return type-id='95e97e5e'/>
+    </function-decl>
+    <function-decl name='asdf_timestamp_from_timespec' mangled-name='asdf_timestamp_from_timespec' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_timestamp_from_timespec' hash='28996fea852edfb0'>
+      <parameter type-id='b07a693b' name='out'/>
+      <parameter type-id='e05e8614' name='spec'/>
+      <return type-id='95e97e5e'/>
+    </function-decl>
+    <function-decl name='asdf_timestamp_to_timespec' mangled-name='asdf_timestamp_to_timespec' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_timestamp_to_timespec' hash='3ac13a988b142ff1'>
+      <parameter type-id='80ab2f74' name='timestamp'/>
+      <parameter type-id='3d83ba87' name='out'/>
+      <return type-id='95e97e5e'/>
+    </function-decl>
+    <function-decl name='asdf_timestamp_now' mangled-name='asdf_timestamp_now' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_timestamp_now' hash='a0cd31ce8bc9a993'>
+      <parameter type-id='b07a693b' name='out'/>
+      <return type-id='95e97e5e'/>
     </function-decl>
   </abi-instr>
   <abi-instr address-size='64' path='src/version.c' language='LANG_C11'>

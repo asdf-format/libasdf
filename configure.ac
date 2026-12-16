@@ -50,7 +50,10 @@ AC_INIT(
 #                     so that future options can be added without changing
 #                     their size too often.
 #
-LIBASDF_VERSION_INFO=1:1:1
+#   - 2:0:2 (0.4.0):  Added YAML timestamp support: asdf_timestamp_t, the
+#                     ASDF_VALUE_TIMESTAMP value type, and related functions.
+#
+LIBASDF_VERSION_INFO=2:0:2
 AC_SUBST([LIBASDF_VERSION_INFO])
 
 AC_CONFIG_AUX_DIR([build-aux])

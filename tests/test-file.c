@@ -659,6 +659,23 @@ MU_TEST(write_ndarray) {
 }
 
 
+/* Timestamps written to scalars-out.asdf; the same as in test-value.c */
+#define TS_UTC \
+    { 1008385183, 100000000, 0, 0 }
+#define TS_OFFSET \
+    { 1008385183, 100000000, ASDF_UTC_OFFSET(-5, 0), 0 }
+#define TS_OFFSET_MINUTES \
+    { 1008385183, 0, ASDF_UTC_OFFSET(5, 30), 0 }
+#define TS_NO_TZ \
+    { 1008385183, 1, 0, ASDF_TIMESTAMP_NO_TZ }
+#define TS_DATE \
+    { 1039824000, 0, 0, ASDF_TIMESTAMP_DATE_ONLY }
+#define TS_EPOCH \
+    { 0, 0, 0, 0 }
+#define TS_PRE_EPOCH \
+    { -1, 500000000, 0, 0 }
+
+
 MU_TEST(test_asdf_set_scalar_type) {
     const char *filename = get_temp_file_path(fixture->tempfile_prefix, ".asdf");
     asdf_file_t *file = asdf_open(NULL);
@@ -713,6 +730,22 @@ MU_TEST(test_asdf_set_scalar_type) {
     assert_int(asdf_set_string0(file, "str_merge", "<<"), ==, ASDF_VALUE_OK);
     assert_int(asdf_set_string0(file, "str_version", "1.2.3"), ==, ASDF_VALUE_OK);
     assert_int(asdf_set_string0(file, "str_no_way", "no way"), ==, ASDF_VALUE_OK);
+    assert_int(asdf_set_timestamp(file, "ts_utc", &(asdf_timestamp_t)TS_UTC), ==, ASDF_VALUE_OK);
+    assert_int(
+        asdf_set_timestamp(file, "ts_offset", &(asdf_timestamp_t)TS_OFFSET), ==, ASDF_VALUE_OK);
+    assert_int(
+        asdf_set_timestamp(file, "ts_offset_minutes", &(asdf_timestamp_t)TS_OFFSET_MINUTES),
+        ==,
+        ASDF_VALUE_OK);
+    assert_int(
+        asdf_set_timestamp(file, "ts_no_tz", &(asdf_timestamp_t)TS_NO_TZ), ==, ASDF_VALUE_OK);
+    assert_int(asdf_set_timestamp(file, "ts_date", &(asdf_timestamp_t)TS_DATE), ==, ASDF_VALUE_OK);
+    assert_int(
+        asdf_set_timestamp(file, "ts_epoch", &(asdf_timestamp_t)TS_EPOCH), ==, ASDF_VALUE_OK);
+    assert_int(
+        asdf_set_timestamp(file, "ts_pre_epoch", &(asdf_timestamp_t)TS_PRE_EPOCH),
+        ==,
+        ASDF_VALUE_OK);
     assert_int(asdf_set_int8(file, "on", 1), ==, ASDF_VALUE_OK);
     asdf_library_set_version(file, "0.0.0");
     assert_int(asdf_write_to(file, filename), ==, 0);

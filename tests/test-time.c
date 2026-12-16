@@ -132,12 +132,16 @@ MU_TEST(test_asdf_time_format_detection) {
         bool check_ts;
     } cases[] = {
         /* bare scalars: format must be inferred from value string */
-        {"t_iso_bare", ASDF_TIME_FORMAT_ISO,  "2025-10-14T13:26:41.0000", true},
-        {"t_byear_bare",    ASDF_TIME_FORMAT_BYEAR,     "B2025.78707178",           true},
-        {"t_jyear_bare",    ASDF_TIME_FORMAT_JYEAR,     "J2025.78707178",           false},
-        {"t_yday_bare",     ASDF_TIME_FORMAT_YDAY ,     "2025:287:13:26:41.0000",   true},
+        {"t_iso_bare", ASDF_TIME_FORMAT_ISO, "2025-10-14T13:26:41.0000", true},
+        {"t_byear_bare", ASDF_TIME_FORMAT_BYEAR, "B2025.78707178", true},
+        {"t_jyear_bare", ASDF_TIME_FORMAT_JYEAR, "J2025.78707178", false},
+        {"t_yday_bare", ASDF_TIME_FORMAT_YDAY, "2025:287:13:26:41.0000", true},
         /* mapping without explicit format key */
-        {"t_yday_map_no_format", ASDF_TIME_FORMAT_YDAY, "2025:287:13:26:41.0000",   true},
+        {"t_yday_map_no_format", ASDF_TIME_FORMAT_YDAY, "2025:287:13:26:41.0000", true},
+        /* unquoted values that also resolve as YAML timestamps are still
+         * parsed as time strings */
+        {"t_iso_bare_unquoted", ASDF_TIME_FORMAT_ISO, "2025-10-14T13:26:41.0000", true},
+        {"t_iso_map_unquoted", ASDF_TIME_FORMAT_ISO, "2025-10-14 13:26:41.0000", true},
         /* FITS long-year (signed, five-digit) is only auto-detected as fits;
          * an ordinary four-digit value would be guessed as iso instead */
         {"t_fits_long_bare", ASDF_TIME_FORMAT_FITS, "+12025-10-14T13:26:41.0000", true},

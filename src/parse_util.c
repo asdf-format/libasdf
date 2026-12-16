@@ -1,5 +1,4 @@
 #include <assert.h>
-#include <ctype.h>
 
 #include "block.h"
 #include "event.h"
@@ -83,26 +82,14 @@ bool is_generic_yaml_directive(const char *buf, size_t len) {
 
     // Parse X.Y where X and Y are one or more ASCII digits
     const char *p = version;
-    if (!isdigit((unsigned char)*p))
+
+    if (!asdf_scan_uint(&p, end, 1, SIZE_MAX, NULL) || !asdf_scan_char(&p, end, '.') ||
+        !asdf_scan_uint(&p, end, 1, SIZE_MAX, NULL))
         return false;
-
-    while (isdigit((unsigned char)*p) && p < end)
-        ++p;
-
-    if (p < end && *p++ != '.')
-        return false;
-
-    if (!isdigit((unsigned char)*p))
-        return false;
-
-    while (isdigit((unsigned char)*p) && p < end)
-        ++p;
 
     // Accept optional \r before \n
-    if (*p == '\r' && p < end)
-        ++p;
-
-    return *p == '\n';
+    asdf_scan_char(&p, end, '\r');
+    return asdf_scan_char(&p, end, '\n');
 }
 
 

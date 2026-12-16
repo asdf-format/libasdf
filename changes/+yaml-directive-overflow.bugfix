@@ -1,0 +1,2 @@
+Fixed a possible buffer overflow bug when parsing a truncated ``%YAML``
+directive if it was missing a trailing newline character.

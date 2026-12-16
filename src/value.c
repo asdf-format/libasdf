@@ -14,6 +14,7 @@
 #include "error.h"
 #include "file.h"
 #include "log.h"
+#include "time/util.h"
 #include "util.h"
 #include "value.h"
 #include "value_util.h"
@@ -635,6 +636,26 @@ ASDF_MAPPING_SET_INT_TYPE(uint32);
 ASDF_MAPPING_SET_INT_TYPE(uint64);
 ASDF_MAPPING_SET_TYPE(float);
 ASDF_MAPPING_SET_TYPE(double);
+
+// Could be useful to have a helper like ASDF_MAPPING_SET_TYPE for scalar
+// types from pointers like asdf_timestamp_t or char *; for now though there
+// are only a small number of cases, so the duplication is minimal.
+asdf_value_err_t asdf_mapping_set_timestamp(
+    asdf_mapping_t *mapping, const char *key, const asdf_timestamp_t *value) {
+    struct fy_node *node = NULL;
+    asdf_value_err_t err = ASDF_VALUE_ERR_UNKNOWN;
+
+    if (UNLIKELY(!mapping))
+        return err;
+
+    err = asdf_node_of_timestamp(asdf_file_tree_document(mapping->value.file), value, &node);
+
+    if (err != ASDF_VALUE_OK)
+        return err;
+
+    return asdf_mapping_set_node(mapping, key, node);
+}
+
 ASDF_MAPPING_SET_CONTAINER_TYPE(mapping);
 ASDF_MAPPING_SET_CONTAINER_TYPE(sequence);
 
@@ -1150,6 +1171,28 @@ ASDF_SEQUENCE_APPEND_INT_TYPE(uint32);
 ASDF_SEQUENCE_APPEND_INT_TYPE(uint64);
 ASDF_SEQUENCE_APPEND_TYPE(float);
 ASDF_SEQUENCE_APPEND_TYPE(double);
+
+asdf_value_err_t asdf_sequence_append_timestamp(
+    asdf_sequence_t *sequence, const asdf_timestamp_t *value) {
+    struct fy_node *node = NULL;
+    asdf_value_err_t err = ASDF_VALUE_ERR_UNKNOWN;
+
+    if (UNLIKELY(!sequence))
+        return err;
+
+    err = asdf_node_of_timestamp(asdf_file_tree_document(sequence->value.file), value, &node);
+
+    if (err != ASDF_VALUE_OK)
+        return err;
+
+    if (fy_node_sequence_append(sequence->value.node, node) != 0) {
+        ASDF_ERROR_OOM(sequence->value.file);
+        return ASDF_VALUE_ERR_OOM;
+    }
+
+    return ASDF_VALUE_OK;
+}
+
 ASDF_SEQUENCE_APPEND_CONTAINER_TYPE(mapping);
 ASDF_SEQUENCE_APPEND_CONTAINER_TYPE(sequence);
 
@@ -1659,6 +1702,21 @@ struct fy_node *asdf_node_of_double(struct fy_document *doc, double val) {
 }
 
 
+asdf_value_err_t asdf_node_of_timestamp(
+    struct fy_document *doc, const asdf_timestamp_t *val, struct fy_node **out) {
+    char buf[ASDF_YAML_TIMESTAMP_BUFSIZE];
+
+    if (!doc || !val || !out)
+        return ASDF_VALUE_ERR_UNKNOWN;
+
+    if (!asdf_yaml_format_timestamp(buf, sizeof(buf), val))
+        return ASDF_VALUE_ERR_EMIT_FAILURE;
+
+    *out = fy_node_create_scalarf(doc, "%s", buf);
+    return *out ? ASDF_VALUE_OK : ASDF_VALUE_ERR_OOM;
+}
+
+
 static asdf_value_err_t asdf_value_infer_null(asdf_value_t *value, const char *scalar, size_t len) {
     if (asdf_yaml_scalar_is_null(scalar, len)) {
         value->type = ASDF_VALUE_NULL;
@@ -1746,6 +1804,75 @@ static asdf_value_err_t asdf_value_infer_float(
 }
 
 
+/* The parsed timestamp is not cached in the value (it would grow the scalar
+ * union for a rarely used type); asdf_value_as_timestamp re-parses it on
+ * each invocation.
+ *
+ * Could also repurpose the `asdf_extension_value_t` storage mechanism for
+ * this but for now take the simpler approach until we see if we really need
+ * it.
+ */
+static asdf_value_err_t asdf_value_infer_timestamp(
+    asdf_value_t *value, const char *scalar, size_t len) {
+    if (asdf_yaml_scalar_is_timestamp(scalar, len, NULL)) {
+        value->type = ASDF_VALUE_TIMESTAMP;
+        value->err = ASDF_VALUE_OK;
+        return ASDF_VALUE_OK;
+    }
+
+    value->type = ASDF_VALUE_UNKNOWN;
+    value->err = ASDF_VALUE_ERR_PARSE_FAILURE;
+    return ASDF_VALUE_ERR_PARSE_FAILURE;
+}
+
+
+static asdf_value_err_t asdf_value_infer_tagged_scalar_type(
+    asdf_value_t *value, const char *scalar, size_t len, const char *tag_str) {
+    asdf_yaml_common_tag_t tag = asdf_common_tag_get(tag_str);
+    asdf_value_err_t err = ASDF_VALUE_ERR_UNKNOWN;
+
+#ifdef ASDF_LOG_ENABLED
+    if (tag != ASDF_YAML_COMMON_TAG_UNKNOWN) {
+        ASDF_LOG(
+            value->file,
+            ASDF_LOG_TRACE,
+            "inferring value type from YAML Common Schema tag: %s",
+            tag_str);
+    }
+#endif
+
+    switch (tag) {
+    case ASDF_YAML_COMMON_TAG_UNKNOWN:
+        break;
+    case ASDF_YAML_COMMON_TAG_NULL:
+        err = asdf_value_infer_null(value, scalar, len);
+        break;
+    case ASDF_YAML_COMMON_TAG_BOOL: {
+        err = asdf_value_infer_bool(value, scalar, len);
+        break;
+    }
+    case ASDF_YAML_COMMON_TAG_INT: {
+        err = asdf_value_infer_int(value, scalar, len);
+        break;
+    }
+    case ASDF_YAML_COMMON_TAG_FLOAT: {
+        err = asdf_value_infer_float(value, scalar, len, true);
+        break;
+    }
+    case ASDF_YAML_COMMON_TAG_STR:
+        /* Explicitly tagged as str--just set the value type to str, no need to parse */
+        value->type = ASDF_VALUE_STRING;
+        err = ASDF_VALUE_OK;
+        break;
+    case ASDF_YAML_COMMON_TAG_TIMESTAMP:
+        err = asdf_value_infer_timestamp(value, scalar, len);
+        break;
+    }
+
+    return err;
+}
+
+
 static asdf_value_err_t asdf_value_infer_scalar_type(asdf_value_t *value) {
     if (!value)
         return ASDF_VALUE_ERR_UNKNOWN;
@@ -1786,45 +1913,8 @@ static asdf_value_err_t asdf_value_infer_scalar_type(asdf_value_t *value) {
 
     /* If Common Schema tag explicitly present, honor it (but verify) */
     if (tag_str) {
-        asdf_yaml_common_tag_t tag = asdf_common_tag_get(tag_str);
-        asdf_value_err_t err = ASDF_VALUE_ERR_UNKNOWN;
-
-#ifdef ASDF_LOG_ENABLED
-        if (tag != ASDF_YAML_COMMON_TAG_UNKNOWN) {
-            ASDF_LOG(
-                value->file,
-                ASDF_LOG_TRACE,
-                "inferring value type from YAML Common Schema tag: %s",
-                tag_str);
-        }
-#endif
-
-        switch (tag) {
-        case ASDF_YAML_COMMON_TAG_UNKNOWN:
-            break;
-        case ASDF_YAML_COMMON_TAG_NULL:
-            err = asdf_value_infer_null(value, scalar, len);
-            break;
-        case ASDF_YAML_COMMON_TAG_BOOL: {
-            err = asdf_value_infer_bool(value, scalar, len);
-            break;
-        }
-        case ASDF_YAML_COMMON_TAG_INT: {
-            err = asdf_value_infer_int(value, scalar, len);
-            break;
-        }
-        case ASDF_YAML_COMMON_TAG_FLOAT: {
-            err = asdf_value_infer_float(value, scalar, len, true);
-            break;
-        }
-        case ASDF_YAML_COMMON_TAG_STR:
-            /* Explicitly tagged as str--just set the value type to str, no need to parse */
-            value->type = ASDF_VALUE_STRING;
-            err = ASDF_VALUE_OK;
-            break;
-        }
-
-        if (ASDF_YAML_COMMON_TAG_UNKNOWN != tag)
+        asdf_value_err_t err = asdf_value_infer_tagged_scalar_type(value, scalar, len, tag_str);
+        if (ASDF_VALUE_ERR_UNKNOWN != err)
             return err;
     }
 
@@ -1863,6 +1953,11 @@ static asdf_value_err_t asdf_value_infer_scalar_type(asdf_value_t *value) {
             ASDF_LOG(value->file, ASDF_LOG_TRACE, "inferred %.*s as float", len, scalar);
 #endif
         return err;
+    }
+
+    if (ASDF_VALUE_OK == asdf_value_infer_timestamp(value, scalar, len)) {
+        ASDF_LOG(value->file, ASDF_LOG_TRACE, "inferred %.*s as timestamp", len, scalar);
+        return ASDF_VALUE_OK;
     }
 
     /* Otherwise treat as a string */
@@ -1924,6 +2019,8 @@ const char *asdf_value_type_string(asdf_value_type_t type) {
         return "double";
     case ASDF_VALUE_EXTENSION:
         return "<extension>";
+    case ASDF_VALUE_TIMESTAMP:
+        return "timestamp";
     }
 }
 
@@ -1937,7 +2034,18 @@ const char *asdf_value_type_string(asdf_value_type_t type) {
     }
 
 
-ASDF_VALUE_IS_SCALAR_TYPE(string, ASDF_VALUE_STRING)
+/* Timestamps can also be read verbatim as strings */
+static inline bool asdf_value_type_is_string(asdf_value_type_t type) {
+    return type == ASDF_VALUE_STRING || type == ASDF_VALUE_TIMESTAMP;
+}
+
+
+bool asdf_value_is_string(asdf_value_t *value) {
+    if (asdf_value_infer_scalar_type(value) != ASDF_VALUE_OK)
+        return false;
+
+    return asdf_value_type_is_string(value->type);
+}
 
 
 asdf_value_err_t asdf_value_as_string(asdf_value_t *value, const char **out, size_t *len) {
@@ -1946,7 +2054,7 @@ asdf_value_err_t asdf_value_as_string(asdf_value_t *value, const char **out, siz
     if (err != ASDF_VALUE_OK)
         return err;
 
-    if (value->type != ASDF_VALUE_STRING)
+    if (!asdf_value_type_is_string(value->type))
         return ASDF_VALUE_ERR_TYPE_MISMATCH;
 
     if (LIKELY(out))
@@ -1962,7 +2070,7 @@ asdf_value_err_t asdf_value_as_string0(asdf_value_t *value, const char **out) {
     if (err != ASDF_VALUE_OK)
         return err;
 
-    if (value->type != ASDF_VALUE_STRING)
+    if (!asdf_value_type_is_string(value->type))
         return ASDF_VALUE_ERR_TYPE_MISMATCH;
 
     if (LIKELY(out))
@@ -2642,6 +2750,32 @@ asdf_value_err_t asdf_value_as_double(asdf_value_t *value, double *out) {
 }
 
 
+ASDF_VALUE_IS_SCALAR_TYPE(timestamp, ASDF_VALUE_TIMESTAMP)
+
+
+asdf_value_err_t asdf_value_as_timestamp(asdf_value_t *value, asdf_timestamp_t *out) {
+    asdf_value_err_t err = ASDF_VALUE_ERR_UNKNOWN;
+    const char *scalar = NULL;
+    size_t len = 0;
+
+    if ((err = asdf_value_infer_scalar_type(value)) != ASDF_VALUE_OK)
+        return err;
+
+    if (value->type != ASDF_VALUE_TIMESTAMP)
+        return ASDF_VALUE_ERR_TYPE_MISMATCH;
+
+    if (UNLIKELY(!out))
+        return ASDF_VALUE_OK;
+
+    scalar = fy_node_get_scalar(value->node, &len);
+
+    if (!asdf_yaml_scalar_is_timestamp(scalar, len, out))
+        return ASDF_VALUE_ERR_PARSE_FAILURE;
+
+    return ASDF_VALUE_OK;
+}
+
+
 bool asdf_value_is_type(asdf_value_t *value, asdf_value_type_t type) {
     switch (type) {
     case ASDF_VALUE_UNKNOWN:
@@ -2680,6 +2814,8 @@ bool asdf_value_is_type(asdf_value_t *value, asdf_value_type_t type) {
         return asdf_value_is_double(value);
     case ASDF_VALUE_EXTENSION:
         return (ASDF_VALUE_OK == asdf_value_infer_extension_type(value));
+    case ASDF_VALUE_TIMESTAMP:
+        return asdf_value_is_timestamp(value);
     }
     return false;
 }
@@ -2742,6 +2878,8 @@ asdf_value_err_t asdf_value_as_type(asdf_value_t *value, asdf_value_type_t type,
     case ASDF_VALUE_EXTENSION:
         // Not supported through this function so we return ERR_TYPE_MISMATCH
         return ASDF_VALUE_ERR_TYPE_MISMATCH;
+    case ASDF_VALUE_TIMESTAMP:
+        return asdf_value_as_timestamp(value, (asdf_timestamp_t *)out);
     }
     return ASDF_VALUE_ERR_TYPE_MISMATCH;
 }
@@ -2840,6 +2978,27 @@ ASDF_VALUE_OF_TYPE(uint32, uint32_t, ASDF_VALUE_UINT32, u, uint64_t);
 ASDF_VALUE_OF_TYPE(uint64, uint64_t, ASDF_VALUE_UINT64, u, uint64_t);
 ASDF_VALUE_OF_TYPE(float, float, ASDF_VALUE_FLOAT, d, double);
 ASDF_VALUE_OF_TYPE(double, double, ASDF_VALUE_DOUBLE, d, double);
+
+
+asdf_value_t *asdf_value_of_timestamp(asdf_file_t *file, const asdf_timestamp_t *value) {
+    if (UNLIKELY(!file || !value))
+        return NULL;
+
+    struct fy_document *doc = asdf_file_tree_document(file);
+    struct fy_node *node = NULL;
+
+    if (asdf_node_of_timestamp(doc, value, &node) != ASDF_VALUE_OK)
+        return NULL;
+
+    asdf_value_t *val = asdf_value_create(file, node);
+
+    if (LIKELY(val)) {
+        val->type = ASDF_VALUE_TIMESTAMP;
+        val->raw_type = ASDF_VALUE_TIMESTAMP;
+    }
+
+    return val;
+}
 
 
 #define ASDF_VALUE_FIND_ITER_MIN_CAPACITY 8
@@ -3370,4 +3529,127 @@ asdf_value_err_t asdf_node_insert_at(
 cleanup:
     asdf_yaml_path_drop(&yaml_path);
     return err;
+}
+
+
+/** Timestamp helpers */
+
+#define MONTHS_PER_YEAR 12
+#define TM_YEAR_BASE 1900
+/* 1970-01-01 was a Thursday */
+#define EPOCH_WEEKDAY 4
+#define DAYS_PER_WEEK 7
+
+
+static bool asdf_utc_offset_valid(int32_t utc_offset) {
+    return utc_offset > -ASDF_SECONDS_PER_DAY && utc_offset < ASDF_SECONDS_PER_DAY &&
+           utc_offset % ASDF_SECONDS_PER_MINUTE == 0;
+}
+
+
+int asdf_timestamp_from_tm(
+    asdf_timestamp_t *out, const struct tm *wall, int32_t nanoseconds, int32_t utc_offset) {
+    int64_t year = 0;
+    int64_t month = 0;
+
+    if (UNLIKELY(
+            !out || !wall || nanoseconds < 0 || nanoseconds >= ASDF_NANOSECONDS_PER_SECOND ||
+            !asdf_utc_offset_valid(utc_offset)))
+        return -1;
+
+    /* Normalize the month into the year, then let the remaining fields carry
+     * over naturally, as mktime does */
+    year = (int64_t)wall->tm_year + TM_YEAR_BASE + asdf_floor_div(wall->tm_mon, MONTHS_PER_YEAR);
+    month = asdf_floor_mod(wall->tm_mon, MONTHS_PER_YEAR) + 1;
+    out->seconds = asdf_time_seconds_from_civil(
+                       year, (int)month, wall->tm_mday, wall->tm_hour, wall->tm_min, wall->tm_sec) -
+                   utc_offset;
+    out->nanoseconds = nanoseconds;
+    out->utc_offset = utc_offset;
+    out->flags = 0;
+    return 0;
+}
+
+
+int asdf_timestamp_to_tm(const asdf_timestamp_t *timestamp, struct tm *out, bool local) {
+    int64_t seconds = 0;
+    int64_t days = 0;
+    int64_t seconds_of_day = 0;
+    int64_t year = 0;
+    int month = 0;
+    int day = 0;
+
+    if (UNLIKELY(!timestamp || !out || !asdf_utc_offset_valid(timestamp->utc_offset)))
+        return -1;
+
+    seconds = timestamp->seconds;
+
+    if (local) {
+        if ((timestamp->utc_offset > 0 && seconds > INT64_MAX - timestamp->utc_offset) ||
+            (timestamp->utc_offset < 0 && seconds < INT64_MIN - timestamp->utc_offset))
+            return -1;
+
+        seconds += timestamp->utc_offset;
+    }
+
+    days = asdf_floor_div(seconds, ASDF_SECONDS_PER_DAY);
+    seconds_of_day = asdf_floor_mod(seconds, ASDF_SECONDS_PER_DAY);
+    asdf_time_civil_from_days(days, &year, &month, &day);
+
+    if (year - TM_YEAR_BASE > INT_MAX || year - TM_YEAR_BASE < INT_MIN)
+        return -1;
+
+    memset(out, 0, sizeof(*out));
+    out->tm_year = (int)(year - TM_YEAR_BASE);
+    out->tm_mon = month - 1;
+    out->tm_mday = day;
+    out->tm_hour = (int)(seconds_of_day / ASDF_SECONDS_PER_HOUR);
+    out->tm_min = (int)((seconds_of_day % ASDF_SECONDS_PER_HOUR) / ASDF_SECONDS_PER_MINUTE);
+    out->tm_sec = (int)(seconds_of_day % ASDF_SECONDS_PER_MINUTE);
+    out->tm_wday = (int)asdf_floor_mod(days + EPOCH_WEEKDAY, DAYS_PER_WEEK);
+    out->tm_yday = (int)(days - asdf_time_days_from_civil(year, 1, 1));
+    out->tm_isdst = 0;
+    return 0;
+}
+
+
+int asdf_timestamp_from_timespec(asdf_timestamp_t *out, const struct timespec *spec) {
+    if (!out || !spec || spec->tv_nsec < 0 || spec->tv_nsec >= ASDF_NANOSECONDS_PER_SECOND)
+        return -1;
+
+    out->seconds = (int64_t)spec->tv_sec;
+    out->nanoseconds = (int32_t)spec->tv_nsec;
+    out->utc_offset = 0;
+    out->flags = 0;
+    return 0;
+}
+
+
+int asdf_timestamp_to_timespec(const asdf_timestamp_t *timestamp, struct timespec *out) {
+    if (!timestamp || !out || timestamp->nanoseconds < 0 ||
+        timestamp->nanoseconds >= ASDF_NANOSECONDS_PER_SECOND)
+        return -1;
+
+    /* time_t may be 32 bits */
+    if ((int64_t)(time_t)timestamp->seconds != timestamp->seconds)
+        return -1;
+
+    out->tv_sec = (time_t)timestamp->seconds;
+    out->tv_nsec = timestamp->nanoseconds;
+    return 0;
+}
+
+
+int asdf_timestamp_now(asdf_timestamp_t *out) {
+    struct timespec spec = {0};
+
+#ifdef TIME_UTC
+    if (timespec_get(&spec, TIME_UTC) != TIME_UTC)
+        return -1;
+#else
+    if (clock_gettime(CLOCK_REALTIME, &spec) != 0)
+        return -1;
+#endif
+
+    return asdf_timestamp_from_timespec(out, &spec);
 }

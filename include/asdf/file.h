@@ -811,6 +811,24 @@ ASDF_EXPORT bool asdf_is_double(asdf_file_t *file, const char *path);
 ASDF_EXPORT asdf_value_err_t asdf_get_double(asdf_file_t *file, const char *path, double *out);
 
 /**
+ * .. _timestamp getters:
+ *
+ * Timestamp getters
+ * -----------------
+ *
+ * `asdf_is_timestamp` returns true if the value is a YAML timestamp (see
+ * `ASDF_VALUE_TIMESTAMP`), and `asdf_get_timestamp` reads it into a
+ * caller-provided `asdf_timestamp_t`.  See also :ref:`value-timestamps`.
+ */
+
+/** See :ref:`timestamp getters` */
+ASDF_EXPORT bool asdf_is_timestamp(asdf_file_t *file, const char *path);
+
+/** See :ref:`timestamp getters` */
+ASDF_EXPORT asdf_value_err_t
+asdf_get_timestamp(asdf_file_t *file, const char *path, asdf_timestamp_t *out);
+
+/**
  * .. _file-extension-getters:
  *
  * Extension object getters
@@ -899,7 +917,8 @@ ASDF_EXPORT asdf_value_err_t asdf_set_extension_type(
  * `asdf_set_value` inserts a pre-built generic `asdf_value_t *`;
  * `asdf_set_string` takes an explicit byte length while `asdf_set_string0`
  * expects a NUL-terminated string; `asdf_set_null` takes no value argument.
- * The remaining scalar variants accept the corresponding C type directly
+ * `asdf_set_timestamp` takes a pointer to an `asdf_timestamp_t`.  The
+ * remaining scalar variants accept the corresponding C type directly.
  *
  * For extension types, each register extension has a corresponding
  * ``asdf_set_<extension>``, mirroring the ``asdf_get_<extension>`` functions
@@ -949,6 +968,15 @@ ASDF_EXPORT asdf_value_err_t asdf_set_uint64(asdf_file_t *file, const char *path
 ASDF_EXPORT asdf_value_err_t asdf_set_float(asdf_file_t *file, const char *path, float val);
 /** See :ref:`file-value-setters` */
 ASDF_EXPORT asdf_value_err_t asdf_set_double(asdf_file_t *file, const char *path, double val);
+
+/**
+ * See :ref:`file-value-setters`
+ *
+ * Returns `ASDF_VALUE_ERR_EMIT_FAILURE` if ``timestamp`` cannot be written as
+ * a YAML timestamp; see `asdf_value_of_timestamp`.
+ */
+ASDF_EXPORT asdf_value_err_t
+asdf_set_timestamp(asdf_file_t *file, const char *path, const asdf_timestamp_t *timestamp);
 
 /** See :ref:`file-value-setters` */
 ASDF_EXPORT asdf_value_err_t

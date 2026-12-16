@@ -118,8 +118,8 @@ MU_TEST(test_asdf_value_get_type) {
     // Not floats (strtod would accept hex_float)
     CHECK_VALUE_TYPE("hex_float", ASDF_VALUE_STRING);
     CHECK_VALUE_TYPE("dot", ASDF_VALUE_STRING);
-    // Timestamps are not resolved; left as strings
-    CHECK_VALUE_TYPE("timestamp", ASDF_VALUE_STRING);
+    // YAML 1.1 timestamps; see also test_timestamp_types
+    CHECK_VALUE_TYPE("timestamp", ASDF_VALUE_TIMESTAMP);
     asdf_close(file);
     return MUNIT_OK;
 }
@@ -1064,6 +1064,29 @@ MU_TEST(test_asdf_value_of_sequence) {
 }
 
 
+/* Timestamps written to scalars-out.asdf; the same as in test-file.c */
+#define TS_UTC { 1008385183, 100000000, 0, 0 }
+#define TS_OFFSET { 1008385183, 100000000, ASDF_UTC_OFFSET(-5, 0), 0 }
+#define TS_OFFSET_MINUTES { 1008385183, 0, ASDF_UTC_OFFSET(5, 30), 0 }
+#define TS_NO_TZ { 1008385183, 1, 0, ASDF_TIMESTAMP_NO_TZ }
+#define TS_DATE { 1039824000, 0, 0, ASDF_TIMESTAMP_DATE_ONLY }
+#define TS_EPOCH { 0, 0, 0, 0 }
+#define TS_PRE_EPOCH { -1, 500000000, 0, 0 }
+
+
+#define CHECK_TIMESTAMP(key, ...) \
+    do { \
+        const asdf_timestamp_t __expected = __VA_ARGS__; \
+        asdf_timestamp_t __ts = {0}; \
+        assert_true(asdf_is_timestamp(file, (key))); \
+        assert_int(asdf_get_timestamp(file, (key), &__ts), ==, ASDF_VALUE_OK); \
+        assert_int64(__ts.seconds, ==, __expected.seconds); \
+        assert_int32(__ts.nanoseconds, ==, __expected.nanoseconds); \
+        assert_int32(__ts.utc_offset, ==, __expected.utc_offset); \
+        assert_uint32(__ts.flags, ==, __expected.flags); \
+    } while (0)
+
+
 #define CHECK_SET_VALUE_OF_TYPE(type, val) do { \
     value = asdf_value_of_##type(file, (val)); \
     assert_not_null(value); \
@@ -1147,6 +1170,13 @@ MU_TEST(test_asdf_value_of_type) {
     SET_VALUE_OF_TYPE(string0, "str_merge", "<<");
     SET_VALUE_OF_TYPE(string0, "str_version", "1.2.3");
     SET_VALUE_OF_TYPE(string0, "str_no_way", "no way");
+    SET_VALUE_OF_TYPE(timestamp, "ts_utc", &(asdf_timestamp_t)TS_UTC);
+    SET_VALUE_OF_TYPE(timestamp, "ts_offset", &(asdf_timestamp_t)TS_OFFSET);
+    SET_VALUE_OF_TYPE(timestamp, "ts_offset_minutes", &(asdf_timestamp_t)TS_OFFSET_MINUTES);
+    SET_VALUE_OF_TYPE(timestamp, "ts_no_tz", &(asdf_timestamp_t)TS_NO_TZ);
+    SET_VALUE_OF_TYPE(timestamp, "ts_date", &(asdf_timestamp_t)TS_DATE);
+    SET_VALUE_OF_TYPE(timestamp, "ts_epoch", &(asdf_timestamp_t)TS_EPOCH);
+    SET_VALUE_OF_TYPE(timestamp, "ts_pre_epoch", &(asdf_timestamp_t)TS_PRE_EPOCH);
     SET_VALUE_OF_TYPE(int8, "on", 1);
     asdf_library_set_version(file, "0.0.0");
     assert_int(asdf_write_to(file, path), ==, 0);
@@ -1365,6 +1395,18 @@ MU_TEST(test_asdf_mapping_set_scalars) {
     assert_int(asdf_mapping_set_string0(mapping, "str_merge", "<<"), ==, ASDF_VALUE_OK);
     assert_int(asdf_mapping_set_string0(mapping, "str_version", "1.2.3"), ==, ASDF_VALUE_OK);
     assert_int(asdf_mapping_set_string0(mapping, "str_no_way", "no way"), ==, ASDF_VALUE_OK);
+
+#define CHECK_SET_TS(key, value) \
+    assert_int(asdf_mapping_set_timestamp( \
+        mapping, (key), &(asdf_timestamp_t)value), ==, ASDF_VALUE_OK)
+
+    CHECK_SET_TS("ts_utc", TS_UTC);
+    CHECK_SET_TS("ts_offset", TS_OFFSET);
+    CHECK_SET_TS("ts_offset_minutes", TS_OFFSET_MINUTES);
+    CHECK_SET_TS("ts_no_tz", TS_NO_TZ);
+    CHECK_SET_TS("ts_date", TS_DATE);
+    CHECK_SET_TS("ts_epoch", TS_EPOCH);
+    CHECK_SET_TS("ts_pre_epoch", TS_PRE_EPOCH);
     assert_int(asdf_mapping_set_int8(mapping, "on", 1), ==, ASDF_VALUE_OK);
 
     // Assign the mapping as the root
@@ -2108,6 +2150,7 @@ MU_TEST(test_asdf_value_type_string) {
     assert_string_equal(asdf_value_type_string(ASDF_VALUE_FLOAT), "float");
     assert_string_equal(asdf_value_type_string(ASDF_VALUE_DOUBLE), "double");
     assert_string_equal(asdf_value_type_string(ASDF_VALUE_EXTENSION), "<extension>");
+    assert_string_equal(asdf_value_type_string(ASDF_VALUE_TIMESTAMP), "timestamp");
     return MUNIT_OK;
 }
 
@@ -2291,6 +2334,15 @@ MU_TEST(test_read_scalars_out) {
     CHECK_STR_VALUE("str_merge", "<<");
     CHECK_STR_VALUE("str_version", "1.2.3");
     CHECK_STR_VALUE("str_no_way", "no way");
+    // A quoted timestamp-like string stays a string
+    CHECK_VALUE_TYPE("str_timestamp", ASDF_VALUE_STRING);
+    CHECK_TIMESTAMP("ts_utc", TS_UTC);
+    CHECK_TIMESTAMP("ts_offset", TS_OFFSET);
+    CHECK_TIMESTAMP("ts_offset_minutes", TS_OFFSET_MINUTES);
+    CHECK_TIMESTAMP("ts_no_tz", TS_NO_TZ);
+    CHECK_TIMESTAMP("ts_date", TS_DATE);
+    CHECK_TIMESTAMP("ts_epoch", TS_EPOCH);
+    CHECK_TIMESTAMP("ts_pre_epoch", TS_PRE_EPOCH);
     CHECK_INT_VALUE(int8, "on", ASDF_VALUE_OK, 1);
     asdf_close(file);
     return MUNIT_OK;
@@ -2409,9 +2461,353 @@ MU_TEST(test_float_locale_independent) {
 }
 
 
+MU_TEST(test_timestamp_types) {
+    const char *path = get_fixture_file_path("timestamps.asdf");
+    asdf_file_t *file = asdf_open(path, "r");
+    assert_not_null(file);
+    CHECK_VALUE_TYPE("canonical", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("valid_iso8601", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("space_separated", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("no_time_zone", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("date", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("utc_offset_plus", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("utc_offset_space_z", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("single_digit_fields", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("empty_fraction", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("long_fraction", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("leap_second", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("leap_day", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("pre_epoch", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("year_zero", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("max_year", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("python_asdf", ASDF_VALUE_TIMESTAMP);
+    CHECK_VALUE_TYPE("tagged", ASDF_VALUE_TIMESTAMP);
+    // Explicitly tagged but not a valid timestamp
+    CHECK_VALUE_TYPE("tagged_invalid", ASDF_VALUE_UNKNOWN);
+    // Not timestamps
+    CHECK_VALUE_TYPE("quoted", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("tagged_str", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("invalid_date", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("invalid_month", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("invalid_hour", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("invalid_tz_hour", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("single_digit_date_only", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("no_seconds", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("lowercase_z", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("trailing_garbage", ASDF_VALUE_STRING);
+    CHECK_VALUE_TYPE("problem_for_our_distant_descendants", ASDF_VALUE_STRING);
+    asdf_close(file);
+    return MUNIT_OK;
+}
+
+
+MU_TEST(test_asdf_value_as_timestamp) {
+    const char *path = get_fixture_file_path("timestamps.asdf");
+    asdf_file_t *file = asdf_open(path, "r");
+    asdf_timestamp_t ts = {0};
+    asdf_value_t *value = NULL;
+    assert_not_null(file);
+    CHECK_TIMESTAMP("canonical", {1008385183, 100000000, 0, 0});
+    CHECK_TIMESTAMP("valid_iso8601", {1008385183, 100000000, ASDF_UTC_OFFSET(-5, 0), 0});
+    CHECK_TIMESTAMP("space_separated", {1008385183, 100000000, ASDF_UTC_OFFSET(-5, 0), 0});
+    CHECK_TIMESTAMP("no_time_zone", {1008385183, 100000000, 0, ASDF_TIMESTAMP_NO_TZ});
+    CHECK_TIMESTAMP("date", {1039824000, 0, 0, ASDF_TIMESTAMP_DATE_ONLY});
+    CHECK_TIMESTAMP("utc_offset_plus", {1008385183, 0, ASDF_UTC_OFFSET(5, 30), 0});
+    CHECK_TIMESTAMP("utc_offset_space_z", {1008385183, 0, 0, 0});
+    CHECK_TIMESTAMP("single_digit_fields", {978660184, 0, 0, 0});
+    CHECK_TIMESTAMP("empty_fraction", {1008385183, 0, 0, 0});
+    // Digits past nanoseconds are truncated
+    CHECK_TIMESTAMP("long_fraction", {1008385183, 123456789, 0, 0});
+    // 23:59:60 is folded into the next day
+    CHECK_TIMESTAMP("leap_second", {1483228800, 0, 0, 0});
+    CHECK_TIMESTAMP("leap_day", {951782400, 0, 0, ASDF_TIMESTAMP_DATE_ONLY});
+    CHECK_TIMESTAMP("pre_epoch", {-1, 500000000, 0, 0});
+    CHECK_TIMESTAMP("year_zero", {-62167219200, 0, 0, ASDF_TIMESTAMP_DATE_ONLY});
+    CHECK_TIMESTAMP("max_year", {253402300799, 0, 0, 0});
+    CHECK_TIMESTAMP("python_asdf", {1760448401, 0, 0, 0});
+    CHECK_TIMESTAMP("tagged", {1008288000, 0, 0, ASDF_TIMESTAMP_DATE_ONLY});
+
+    assert_false(asdf_is_timestamp(file, "tagged_invalid"));
+    assert_int(asdf_get_timestamp(file, "tagged_invalid", &ts), ==, ASDF_VALUE_ERR_PARSE_FAILURE);
+    assert_false(asdf_is_timestamp(file, "quoted"));
+    assert_int(asdf_get_timestamp(file, "quoted", &ts), ==, ASDF_VALUE_ERR_TYPE_MISMATCH);
+    assert_int(asdf_get_timestamp(file, "does_not_exist", &ts), ==, ASDF_VALUE_ERR_NOT_FOUND);
+
+    // Through the generic type accessors
+    value = asdf_get_value(file, "canonical");
+    assert_not_null(value);
+    assert_true(asdf_value_is_type(value, ASDF_VALUE_TIMESTAMP));
+    assert_true(asdf_value_is_type(value, ASDF_VALUE_SCALAR));
+    assert_false(asdf_value_is_type(value, ASDF_VALUE_DOUBLE));
+    memset(&ts, 0, sizeof(ts));
+    assert_int(asdf_value_as_type(value, ASDF_VALUE_TIMESTAMP, &ts), ==, ASDF_VALUE_OK);
+    assert_int64(ts.seconds, ==, 1008385183);
+    assert_int32(ts.nanoseconds, ==, 100000000);
+    assert_int(asdf_value_as_timestamp(value, NULL), ==, ASDF_VALUE_OK);
+    asdf_value_destroy(value);
+
+    value = asdf_get_value(file, "quoted");
+    assert_not_null(value);
+    assert_false(asdf_value_is_type(value, ASDF_VALUE_TIMESTAMP));
+    assert_int(
+        asdf_value_as_type(value, ASDF_VALUE_TIMESTAMP, &ts), ==, ASDF_VALUE_ERR_TYPE_MISMATCH);
+    asdf_value_destroy(value);
+    asdf_close(file);
+    return MUNIT_OK;
+}
+
+
+/* Timestamps can still be read as strings, giving their text as written */
+MU_TEST(test_timestamp_as_string) {
+    const char *path = get_fixture_file_path("timestamps.asdf");
+    asdf_file_t *file = asdf_open(path, "r");
+    const char *str = NULL;
+    size_t len = 0;
+    asdf_value_t *value = NULL;
+    assert_not_null(file);
+    CHECK_STR_VALUE("canonical", "2001-12-15T02:59:43.1Z");
+    CHECK_STR_VALUE("space_separated", "2001-12-14 21:59:43.10 -5");
+    CHECK_STR_VALUE("date", "2002-12-14");
+    assert_true(asdf_is_string(file, "canonical"));
+    assert_int(asdf_get_string0(file, "date", &str), ==, ASDF_VALUE_OK);
+    assert_string_equal(str, "2002-12-14");
+
+    value = asdf_get_value(file, "date");
+    assert_not_null(value);
+    assert_true(asdf_value_is_type(value, ASDF_VALUE_STRING));
+    str = NULL;
+    assert_int(asdf_value_as_type(value, ASDF_VALUE_STRING, (void *)&str), ==, ASDF_VALUE_OK);
+    assert_string_equal(str, "2002-12-14");
+    assert_int(asdf_value_as_string(value, &str, &len), ==, ASDF_VALUE_OK);
+    assert_size(len, ==, strlen("2002-12-14"));
+    asdf_value_destroy(value);
+    asdf_close(file);
+    return MUNIT_OK;
+}
+
+
+#define CHECK_SEQUENCE_STR(sequence, index, expected) \
+    do { \
+        const char *__str = NULL; \
+        asdf_value_t *__item = asdf_sequence_get((sequence), (index)); \
+        assert_not_null(__item); \
+        assert_int(asdf_value_as_scalar0(__item, &__str), ==, ASDF_VALUE_OK); \
+        assert_string_equal(__str, (expected)); \
+        asdf_value_destroy(__item); \
+    } while (0)
+
+
+/* Timestamps that cannot be written as YAML timestamps */
+MU_TEST(test_timestamp_emit_invalid) {
+    asdf_file_t *file = asdf_open(NULL);
+    asdf_mapping_t *mapping = NULL;
+    asdf_sequence_t *sequence = NULL;
+    // 9999-12-31T23:59:59Z
+    const int64_t max_seconds = 253402300799;
+    // 0000-01-01T00:00:00Z
+    const int64_t min_seconds = -62167219200;
+    const asdf_timestamp_t invalid[] = {
+        {0, -1, 0, 0},
+        {0, 1000000000, 0, 0},
+        // Not a whole number of minutes
+        {0, 0, 30, 0},
+        {0, 0, ASDF_UTC_OFFSET(24, 0), 0},
+        {0, 0, ASDF_UTC_OFFSET(-24, 0), 0},
+        {max_seconds + 1, 0, 0, 0},
+        // The local time is in year 10000 even though UTC is not
+        {max_seconds, 0, ASDF_UTC_OFFSET(1, 0), 0},
+        {min_seconds - 1, 0, 0, 0},
+        {INT64_MAX, 0, 0, 0},
+        {INT64_MIN, 0, 0, 0},
+    };
+    const size_t n_invalid = sizeof(invalid) / sizeof(invalid[0]);
+
+    assert_not_null(file);
+    mapping = asdf_mapping_create(file);
+    assert_not_null(mapping);
+    sequence = asdf_sequence_create(file);
+    assert_not_null(sequence);
+
+    for (size_t idx = 0; idx < n_invalid; idx++) {
+        assert_null(asdf_value_of_timestamp(file, &invalid[idx]));
+        assert_int(asdf_set_timestamp(file, "ts", &invalid[idx]), ==, ASDF_VALUE_ERR_EMIT_FAILURE);
+        assert_int(
+            asdf_mapping_set_timestamp(mapping, "ts", &invalid[idx]),
+            ==,
+            ASDF_VALUE_ERR_EMIT_FAILURE);
+        assert_int(
+            asdf_sequence_append_timestamp(sequence, &invalid[idx]),
+            ==,
+            ASDF_VALUE_ERR_EMIT_FAILURE);
+    }
+
+    assert_null(asdf_value_of_timestamp(file, NULL));
+    assert_false(asdf_is_timestamp(file, "ts"));
+    assert_int(asdf_mapping_size(mapping), ==, 0);
+    assert_int(asdf_sequence_size(sequence), ==, 0);
+
+    // The extremes that can be written
+    assert_int(
+        asdf_sequence_append_timestamp(sequence, &(asdf_timestamp_t){max_seconds, 999999999, 0, 0}),
+        ==,
+        ASDF_VALUE_OK);
+    assert_int(
+        asdf_sequence_append_timestamp(sequence, &(asdf_timestamp_t){min_seconds, 0, 0, 0}),
+        ==,
+        ASDF_VALUE_OK);
+    // DATE_ONLY writes the local date, with no time or UTC offset
+    assert_int(
+        asdf_sequence_append_timestamp(
+            sequence,
+            &(asdf_timestamp_t){
+                1008385183, 100000000, ASDF_UTC_OFFSET(-5, 0), ASDF_TIMESTAMP_DATE_ONLY}),
+        ==,
+        ASDF_VALUE_OK);
+    CHECK_SEQUENCE_STR(sequence, 0, "9999-12-31T23:59:59.999999999Z");
+    CHECK_SEQUENCE_STR(sequence, 1, "0000-01-01T00:00:00Z");
+    CHECK_SEQUENCE_STR(sequence, 2, "2001-12-14");
+
+    asdf_mapping_destroy(mapping);
+    asdf_sequence_destroy(sequence);
+    asdf_close(file);
+    return MUNIT_OK;
+}
+
+
+MU_TEST(test_timestamp_from_to_tm) {
+    struct tm wall = {
+        .tm_year = 2025 - 1900, .tm_mon = 6 - 1, .tm_mday = 1, .tm_hour = 14, .tm_min = 30};
+    struct tm out = {0};
+    asdf_timestamp_t ts = {0};
+
+    assert_int(ASDF_UTC_OFFSET(2, 0), ==, 7200);
+    assert_int(ASDF_UTC_OFFSET(-3, 30), ==, -12600);
+    assert_int(ASDF_UTC_OFFSET(5, 45), ==, 20700);
+    assert_int(ASDF_UTC_OFFSET(0, -30), ==, -1800);
+
+    // 14:30 local at UTC+02:00 is 12:30 UTC
+    assert_int(asdf_timestamp_from_tm(&ts, &wall, 5, ASDF_UTC_OFFSET(2, 0)), ==, 0);
+    assert_int64(ts.seconds, ==, 1748781000);
+    assert_int32(ts.nanoseconds, ==, 5);
+    assert_int32(ts.utc_offset, ==, 7200);
+    assert_uint32(ts.flags, ==, 0);
+
+    assert_int(asdf_timestamp_to_tm(&ts, &out, true), ==, 0);
+    assert_int(out.tm_year, ==, 2025 - 1900);
+    assert_int(out.tm_mon, ==, 6 - 1);
+    assert_int(out.tm_mday, ==, 1);
+    assert_int(out.tm_hour, ==, 14);
+    assert_int(out.tm_min, ==, 30);
+    assert_int(out.tm_sec, ==, 0);
+    // Sunday, and the 152nd day of the year
+    assert_int(out.tm_wday, ==, 0);
+    assert_int(out.tm_yday, ==, 151);
+    assert_int(out.tm_isdst, ==, 0);
+
+    assert_int(asdf_timestamp_to_tm(&ts, &out, false), ==, 0);
+    assert_int(out.tm_mday, ==, 1);
+    assert_int(out.tm_hour, ==, 12);
+    assert_int(out.tm_min, ==, 30);
+
+    // Negative offsets with minutes; local 2001-12-14 23:29:43 at -03:30
+    wall = (struct tm){
+        .tm_year = 2001 - 1900,
+        .tm_mon = 12 - 1,
+        .tm_mday = 14,
+        .tm_hour = 23,
+        .tm_min = 29,
+        .tm_sec = 43};
+    assert_int(asdf_timestamp_from_tm(&ts, &wall, 0, ASDF_UTC_OFFSET(-3, 30)), ==, 0);
+    assert_int64(ts.seconds, ==, 1008385183);
+    // The UTC date is the next day
+    assert_int(asdf_timestamp_to_tm(&ts, &out, false), ==, 0);
+    assert_int(out.tm_mday, ==, 15);
+    assert_int(out.tm_hour, ==, 2);
+    assert_int(out.tm_min, ==, 59);
+
+    // Out-of-range fields are normalized like mktime: January 32 is February 1,
+    // and month 12 is January of the next year
+    wall = (struct tm){.tm_year = 2024 - 1900, .tm_mon = 0, .tm_mday = 32};
+    assert_int(asdf_timestamp_from_tm(&ts, &wall, 0, 0), ==, 0);
+    assert_int64(ts.seconds, ==, 1706745600);
+    wall = (struct tm){.tm_year = 2024 - 1900, .tm_mon = 12, .tm_mday = 1};
+    assert_int(asdf_timestamp_from_tm(&ts, &wall, 0, 0), ==, 0);
+    assert_int64(ts.seconds, ==, 1735689600);
+
+    // Before the epoch: 1969-12-31T23:59:59Z, a Wednesday
+    ts = (asdf_timestamp_t){-1, 0, 0, 0};
+    assert_int(asdf_timestamp_to_tm(&ts, &out, false), ==, 0);
+    assert_int(out.tm_year, ==, 1969 - 1900);
+    assert_int(out.tm_mon, ==, 11);
+    assert_int(out.tm_mday, ==, 31);
+    assert_int(out.tm_hour, ==, 23);
+    assert_int(out.tm_sec, ==, 59);
+    assert_int(out.tm_wday, ==, 3);
+    assert_int(out.tm_yday, ==, 364);
+
+    // Invalid arguments
+    wall = (struct tm){.tm_year = 2025 - 1900, .tm_mday = 1};
+    assert_int(asdf_timestamp_from_tm(&ts, &wall, -1, 0), ==, -1);
+    assert_int(asdf_timestamp_from_tm(&ts, &wall, 1000000000, 0), ==, -1);
+    assert_int(asdf_timestamp_from_tm(&ts, &wall, 0, 30), ==, -1);
+    assert_int(asdf_timestamp_from_tm(&ts, &wall, 0, ASDF_UTC_OFFSET(24, 0)), ==, -1);
+    assert_int(asdf_timestamp_from_tm(NULL, &wall, 0, 0), ==, -1);
+    assert_int(asdf_timestamp_from_tm(&ts, NULL, 0, 0), ==, -1);
+    assert_int(asdf_timestamp_to_tm(NULL, &out, false), ==, -1);
+    assert_int(asdf_timestamp_to_tm(&ts, NULL, false), ==, -1);
+    ts = (asdf_timestamp_t){INT64_MAX, 0, 0, 0};
+    assert_int(asdf_timestamp_to_tm(&ts, &out, false), ==, -1);
+    ts = (asdf_timestamp_t){INT64_MAX, 0, ASDF_UTC_OFFSET(1, 0), 0};
+    assert_int(asdf_timestamp_to_tm(&ts, &out, true), ==, -1);
+    return MUNIT_OK;
+}
+
+
+MU_TEST(test_timestamp_timespec_now) {
+    struct timespec spec = {.tv_sec = 1008385183, .tv_nsec = 100000000};
+    asdf_timestamp_t ts = {0};
+
+    assert_int(asdf_timestamp_from_timespec(&ts, &spec), ==, 0);
+    assert_int64(ts.seconds, ==, 1008385183);
+    assert_int32(ts.nanoseconds, ==, 100000000);
+    assert_int32(ts.utc_offset, ==, 0);
+    assert_uint32(ts.flags, ==, 0);
+
+    spec = (struct timespec){0};
+    assert_int(asdf_timestamp_to_timespec(&ts, &spec), ==, 0);
+    assert_int64((int64_t)spec.tv_sec, ==, 1008385183);
+    assert_long(spec.tv_nsec, ==, 100000000);
+
+    spec.tv_nsec = 1000000000;
+    assert_int(asdf_timestamp_from_timespec(&ts, &spec), ==, -1);
+    spec.tv_nsec = -1;
+    assert_int(asdf_timestamp_from_timespec(&ts, &spec), ==, -1);
+    assert_int(asdf_timestamp_from_timespec(NULL, &spec), ==, -1);
+    ts.nanoseconds = -1;
+    assert_int(asdf_timestamp_to_timespec(&ts, &spec), ==, -1);
+
+    // Sanity check: the current time is after this was written
+    memset(&ts, 0xff, sizeof(ts));
+    assert_int(asdf_timestamp_now(&ts), ==, 0);
+    assert_int64(ts.seconds, >, 1765000000);
+    assert_int32(ts.nanoseconds, >=, 0);
+    assert_int32(ts.nanoseconds, <, 1000000000);
+    assert_int32(ts.utc_offset, ==, 0);
+    assert_uint32(ts.flags, ==, 0);
+    assert_int(asdf_timestamp_now(NULL), ==, -1);
+    return MUNIT_OK;
+}
+
+
 MU_TEST_SUITE(
     value,
     MU_RUN_TEST(test_asdf_value_get_type),
+    MU_RUN_TEST(test_timestamp_types),
+    MU_RUN_TEST(test_asdf_value_as_timestamp),
+    MU_RUN_TEST(test_timestamp_as_string),
+    MU_RUN_TEST(test_timestamp_emit_invalid),
+    MU_RUN_TEST(test_timestamp_from_to_tm),
+    MU_RUN_TEST(test_timestamp_timespec_now),
     MU_RUN_TEST(test_asdf_value_as_string),
     MU_RUN_TEST(test_asdf_value_as_string0),
     MU_RUN_TEST(test_asdf_value_as_scalar),
