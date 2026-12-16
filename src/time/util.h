@@ -4,7 +4,7 @@
  * These are shared by the YAML timestamp support and the ``time/time``
  * extension.  All calendar arithmetic is in the proleptic Gregorian calendar
  * and is independent of the C library's time zone handling (in particular it
- * does not depend on the non-standard `timegm`).
+ * does not depend on the non-standard ``timegm``).
  */
 
 #pragma once
@@ -14,6 +14,7 @@
 #include <time.h>
 
 #include "../util.h"
+#include "../value.h"
 
 
 #define ASDF_SECONDS_PER_MINUTE 60
@@ -81,3 +82,32 @@ ASDF_LOCAL void asdf_time_civil_from_days(int64_t days, int64_t *year, int *mont
  * ignored.
  */
 ASDF_LOCAL int64_t asdf_time_seconds_from_tm(const struct tm *tm);
+
+
+/**
+ * Return true if the text is a valid YAML 1.1 timestamp, and if so parse it
+ * into ``value`` (if not ``NULL``)
+ *
+ * The accepted forms are those of the regular expression in
+ * https://yaml.org/type/timestamp.html (as also implemented by PyYAML),
+ * e.g. ``2001-12-14``, ``2001-12-14t21:59:43.10-05:00``, or
+ * ``2001-12-14 21:59:43.10 -5``.  Text matching that syntax but not a real
+ * date or time, e.g. ``2001-02-30``, is not a timestamp.  Fractional seconds
+ * beyond nanoseconds are truncated, and a seconds value of ``60`` (a leap
+ * second) is read as the first second of the next minute.
+ */
+ASDF_LOCAL bool asdf_time_parse_timestamp(const char *scalar, size_t len, asdf_timestamp_t *value);
+
+
+/** Large enough for any output of `asdf_time_format_timestamp` */
+#define ASDF_TIME_TIMESTAMP_BUFSIZE 64
+
+
+/**
+ * Format a timestamp as a YAML 1.1 timestamp
+ *
+ * See `asdf_value_of_timestamp` for the format.  Returns false if the
+ * timestamp's fields are out of range, if it cannot be written as a YAML
+ * timestamp (its year is not in 0 to 9999), or if ``buf`` is too small.
+ */
+ASDF_LOCAL bool asdf_time_format_timestamp(char *buf, size_t size, const asdf_timestamp_t *value);

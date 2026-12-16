@@ -1704,12 +1704,12 @@ struct fy_node *asdf_node_of_double(struct fy_document *doc, double val) {
 
 asdf_value_err_t asdf_node_of_timestamp(
     struct fy_document *doc, const asdf_timestamp_t *val, struct fy_node **out) {
-    char buf[ASDF_YAML_TIMESTAMP_BUFSIZE];
+    char buf[ASDF_TIME_TIMESTAMP_BUFSIZE];
 
     if (!doc || !val || !out)
         return ASDF_VALUE_ERR_UNKNOWN;
 
-    if (!asdf_yaml_format_timestamp(buf, sizeof(buf), val))
+    if (!asdf_time_format_timestamp(buf, sizeof(buf), val))
         return ASDF_VALUE_ERR_EMIT_FAILURE;
 
     *out = fy_node_create_scalarf(doc, "%s", buf);
@@ -1814,7 +1814,7 @@ static asdf_value_err_t asdf_value_infer_float(
  */
 static asdf_value_err_t asdf_value_infer_timestamp(
     asdf_value_t *value, const char *scalar, size_t len) {
-    if (asdf_yaml_scalar_is_timestamp(scalar, len, NULL)) {
+    if (asdf_time_parse_timestamp(scalar, len, NULL)) {
         value->type = ASDF_VALUE_TIMESTAMP;
         value->err = ASDF_VALUE_OK;
         return ASDF_VALUE_OK;
@@ -2769,7 +2769,7 @@ asdf_value_err_t asdf_value_as_timestamp(asdf_value_t *value, asdf_timestamp_t *
 
     scalar = fy_node_get_scalar(value->node, &len);
 
-    if (!asdf_yaml_scalar_is_timestamp(scalar, len, out))
+    if (!asdf_time_parse_timestamp(scalar, len, out))
         return ASDF_VALUE_ERR_PARSE_FAILURE;
 
     return ASDF_VALUE_OK;

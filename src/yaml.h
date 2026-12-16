@@ -191,33 +191,3 @@ ASDF_LOCAL bool asdf_yaml_string_is_ambiguous(const char *str, size_t len);
  * current locale.
  */
 ASDF_LOCAL void asdf_yaml_format_float(char *buf, size_t size, double val, bool single);
-
-
-/**
- * Return true if the plain scalar text is a valid YAML 1.1 timestamp, and if
- * so parse it into ``value`` (if not ``NULL``)
- *
- * The accepted forms are those of the regular expression in
- * https://yaml.org/type/timestamp.html (as also implemented by PyYAML),
- * e.g. ``2001-12-14``, ``2001-12-14t21:59:43.10-05:00``, or
- * ``2001-12-14 21:59:43.10 -5``.  Text matching that syntax but not a real
- * date or time, e.g. ``2001-02-30``, is not a timestamp.  Fractional seconds
- * beyond nanoseconds are truncated, and a seconds value of ``60`` (a leap
- * second) is read as the first second of the next minute.
- */
-ASDF_LOCAL bool asdf_yaml_scalar_is_timestamp(
-    const char *scalar, size_t len, asdf_timestamp_t *value);
-
-
-/** Large enough for any output of `asdf_yaml_format_timestamp` */
-#define ASDF_YAML_TIMESTAMP_BUFSIZE 64
-
-
-/**
- * Format a timestamp as a YAML 1.1 timestamp
- *
- * See `asdf_value_of_timestamp` for the format.  Returns false if the
- * timestamp's fields are out of range, if it cannot be written as a YAML
- * timestamp (its year is not in 0 to 9999), or if ``buf`` is too small.
- */
-ASDF_LOCAL bool asdf_yaml_format_timestamp(char *buf, size_t size, const asdf_timestamp_t *value);
