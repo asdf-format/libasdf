@@ -108,8 +108,8 @@ typedef struct {
 /**
  * A single instant in time, as read from or written to a ``time/time`` tag.
  *
- * The instant is defined by `value` together with `format` and `scale`; `info`
- * is a derived, best-effort timestamp for convenience.
+ * The instant is defined by `value` together with `format` and `scale`;
+ * `timestamp` is a derived, best-effort timestamp for convenience.
  */
 typedef struct {
     /** The time value, exactly as it appears (or will appear) in the file. */
@@ -159,8 +159,8 @@ typedef struct {
      */
     asdf_time_format_t format;
     /**
-     * The time scale.  A non-UTC scale means the derived ``info`` timestamp is
-     * approximate (leap seconds are not applied); see `info`.
+     * The time scale.  A non-UTC scale means the derived `timestamp` is
+     * approximate (leap seconds are not applied); see `timestamp`.
      */
     asdf_time_scale_t scale;
     /** Observer location; used only by location-sensitive scales (e.g. ``tdb``). */
@@ -212,7 +212,7 @@ ASDF_DECLARE_EXTENSION(time, asdf_time_t);
  *   Store an `asdf_time_t *` at a path in the ASDF tree
  *
  *   Only the ``value``, ``format``, ``scale`` and ``location`` fields need be
- *   populated; the derived ``info`` timestamp is not required for writing.
+ *   populated; the derived ``timestamp`` is not required for writing.
  *
  *   :param file: The `asdf_file_t *` for the file
  *   :param path: The :ref:`yaml-pointer` for the time
@@ -266,13 +266,13 @@ ASDF_DECLARE_EXTENSION(time, asdf_time_t);
 
 /**
  * Parse `time`'s ``value`` (according to its ``format``) into the derived
- * ``info`` timestamp.
+ * ``timestamp``.
  *
  * This is called automatically during deserialization; it may be called again
- * after changing ``value`` or ``format``.  See `asdf_time_t` ``info`` for
+ * after changing ``value`` or ``format``.  See `asdf_time_t` ``timestamp`` for
  * the accuracy caveat on non-UTC scales.
  *
- * :param time: The time to parse; its ``info`` is filled in on success.
+ * :param time: The time to parse; its ``timestamp`` is filled in on success.
  * :return: ``0`` on success, or ``-1`` on failure (e.g. an unsupported or
  *     unparseable ``value``).
  */

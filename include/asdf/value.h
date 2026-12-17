@@ -122,7 +122,7 @@ typedef enum {
      * type, e.g. ``2001-12-14``, ``2001-12-14T21:59:43.10Z``, or
      * ``2001-12-14 21:59:43.10 -5``.  See `asdf_timestamp_t`.
      *
-     * Timestamps can also be read as strings with `asdf_value_as_string`,
+     * Timestamps can also be read as strings with ``asdf_value_as_string``,
      * which returns their text as written without conversion.
      *
      * .. _YAML timestamp: https://yaml.org/type/timestamp.html
@@ -560,7 +560,7 @@ ASDF_EXPORT asdf_value_err_t
 asdf_mapping_set_double(asdf_mapping_t *mapping, const char *key, double val);
 
 // Forward-declaration
-typedef struct asdf_timestamp asdf_timestamp_t;
+typedef struct asdf_timestamp_t asdf_timestamp_t;
 
 ASDF_EXPORT asdf_value_err_t
 asdf_mapping_set_timestamp(asdf_mapping_t *mapping, const char *key, const asdf_timestamp_t *val);
@@ -1452,7 +1452,7 @@ typedef enum {
  * Leap seconds are not counted, as in POSIX time; a time of ``23:59:60`` is
  * read as the first second of the next day.
  */
-typedef struct asdf_timestamp {
+typedef struct asdf_timestamp_t {
     /** Seconds since 1970-01-01T00:00:00Z, not counting leap seconds */
     int64_t seconds;
     /** Nanoseconds past ``seconds``, from 0 to 999999999 */

@@ -40,7 +40,7 @@ typedef uint64_t asdf_parser_optflags_t;
  * Currently just consists of a bitset of flags that are used internally by
  * the library; these flags are not currently documented.
  */
-typedef struct asdf_parser_cfg {
+typedef struct asdf_parser_cfg_t {
     asdf_parser_optflags_t flags;
     asdf_log_cfg_t *log;
     /** Reserved for future options (leave zeroed); keeps the ABI stable */
