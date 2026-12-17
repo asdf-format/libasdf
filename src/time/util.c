@@ -13,6 +13,7 @@
 
 #include <inttypes.h>
 #include <limits.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -119,86 +120,79 @@ void asdf_time_civil_from_days(int64_t days, int64_t *year, int *month, int *day
 }
 
 /*
- * Julian Dates
+ * Julian Dates and other fractional day and second counts
+ *
+ * A Julian Date is a count of days (from noon, 4713 BC), so it converts to
+ * Unix time by shifting the epoch and scaling to seconds; the calendar fields
+ * then follow from the Unix time, in the proleptic Gregorian calendar as in
+ * ERFA and astropy.
  */
 
 #define JD_B1900 2415020.31352
-#define JD_MJD 2400000.5
 #define JD_J2000 2451545.0
-
-/* Calendar constants */
-#define JD_GREGORIAN_START 2299161.0
-#define JD_CORRECTION_REF 1867216.25
-#define JD_CALENDAR_OFFSET 122.1
-#define JD_BASE_YEAR 4716
 #define JD_YEAR_LENGTH 365.25
-#define GREGORIAN_OFFSET 1524.0
-#define AVG_MONTH_LENGTH 30.6001
 #define AVG_YEAR_LENGTH 365.242198781
-#define DAYS_IN_CENTURY 36524.2198781
+
+/* Beyond this many days from the Unix epoch the seconds overflow int64_t */
+#define TIME_MAX_DAYS 1e14
+/* Beyond this many seconds from the Unix epoch they overflow int64_t */
+#define TIME_MAX_SECONDS 9.2e18
 
 
-/* Julian Date to Gregorian calendar conversion */
-void asdf_time_jd_to_tm(const double jd, struct tm *t, time_t *nanoseconds) {
-    const double jd_shift = jd + 0.5;
-    const int jd_int = (int)jd_shift;
-    const double day_fraction = jd_shift - jd_int;
+/* Split seconds in [0, 1) into nanoseconds, carrying a round-up into whole */
+static void split_fraction(double fraction, int64_t *whole, int32_t *nanoseconds) {
+    int64_t nsec = llround(fraction * ASDF_NANOSECONDS_PER_SECOND);
 
-    int jd_adjust;
-    if (jd_int < JD_GREGORIAN_START) {
-        jd_adjust = jd_int;
-    } else {
-        const int leap_adjust = (int)((jd_int - JD_CORRECTION_REF) / DAYS_IN_CENTURY);
-        jd_adjust = jd_int + 1 + leap_adjust - (leap_adjust / 4);
+    if (nsec >= ASDF_NANOSECONDS_PER_SECOND) {
+        *whole += 1;
+        nsec -= ASDF_NANOSECONDS_PER_SECOND;
     }
 
-    const int calendar_day = jd_adjust + (int)GREGORIAN_OFFSET;
-    const int year_base = (int)((calendar_day - JD_CALENDAR_OFFSET) / JD_YEAR_LENGTH);
-    const int days_in_years = (int)(JD_YEAR_LENGTH * year_base);
-    const int month_base = (int)((calendar_day - days_in_years) / AVG_MONTH_LENGTH);
-
-    const int day = calendar_day - days_in_years - (int)(AVG_MONTH_LENGTH * month_base) +
-                    day_fraction;
-    const int month = month_base < 14 ? month_base - 1 : month_base - 13;
-    const int year = month > 2 ? year_base - JD_BASE_YEAR : year_base - JD_BASE_YEAR - 1;
-
-    const double total_seconds = (day_fraction * ASDF_SECONDS_PER_DAY) + 0.5;
-    const int hour = (int)(total_seconds / ASDF_SECONDS_PER_HOUR);
-    const int minute = (int)((total_seconds - hour * ASDF_SECONDS_PER_HOUR) /
-                             ASDF_SECONDS_PER_MINUTE);
-    const double seconds_whole = total_seconds - hour * ASDF_SECONDS_PER_HOUR -
-                                 minute * ASDF_SECONDS_PER_MINUTE;
-    const int second = (int)seconds_whole;
-    const double fractional_seconds = seconds_whole - second;
-
-    t->tm_year = year - 1900;
-    t->tm_mon = month - 1;
-    t->tm_mday = day;
-    t->tm_hour = hour;
-    t->tm_min = minute;
-    t->tm_sec = second;
-
-    if (nanoseconds) {
-        *nanoseconds = (time_t)(fractional_seconds * 1e9) + 0.5;
-    }
+    *nanoseconds = (int32_t)nsec;
 }
 
 
-void asdf_time_mjd_to_tm(const double mjd, struct tm *t, time_t *nsec) {
-    const double jd = mjd + JD_MJD;
-    asdf_time_jd_to_tm(jd, t, nsec);
+bool asdf_time_split_seconds(double frac_seconds, int64_t *seconds, int32_t *nanoseconds) {
+    double floor_seconds = 0.0;
+
+    if (!isfinite(frac_seconds) || fabs(frac_seconds) >= TIME_MAX_SECONDS)
+        return false;
+
+    floor_seconds = floor(frac_seconds);
+    *seconds = (int64_t)floor_seconds;
+    split_fraction(frac_seconds - floor_seconds, seconds, nanoseconds);
+    return true;
 }
 
 
-double asdf_time_byear_to_jd(const double b) {
-    return JD_B1900 + AVG_YEAR_LENGTH * (b - 1900.0);
+bool asdf_time_days_to_seconds(double days, int64_t *seconds, int32_t *nanoseconds) {
+    double whole_days = 0.0;
+    double day_seconds = 0.0;
+    double whole_day_seconds = 0.0;
+
+    if (!isfinite(days) || fabs(days) >= TIME_MAX_DAYS)
+        return false;
+
+    /* Split off the whole days first (exactly), so that the precision of the
+     * fraction of the day is not lost to the large number of seconds */
+    whole_days = floor(days);
+    day_seconds = (days - whole_days) * ASDF_SECONDS_PER_DAY;
+    whole_day_seconds = floor(day_seconds);
+    *seconds = ((int64_t)whole_days * ASDF_SECONDS_PER_DAY) + (int64_t)whole_day_seconds;
+    split_fraction(day_seconds - whole_day_seconds, seconds, nanoseconds);
+    return true;
+}
+
+
+double asdf_time_byear_to_jd(double byear) {
+    return JD_B1900 + (AVG_YEAR_LENGTH * (byear - 1900.0));
 }
 
 
 /* Julian epoch (jyear) to Julian Date: J2000.0 == JD 2451545.0, one Julian year
  * is exactly 365.25 days. */
-double asdf_time_jyear_to_jd(const double j) {
-    return JD_J2000 + JD_YEAR_LENGTH * (j - 2000.0);
+double asdf_time_jyear_to_jd(double jyear) {
+    return JD_J2000 + (JD_YEAR_LENGTH * (jyear - 2000.0));
 }
 
 

@@ -77,4 +77,7 @@ t_unix_int: !time/time-1.4.0 {format: unix, value: 1760462801}
 t_unix_frac: !time/time-1.4.0 {format: unix, value: 1760462801.25}
 t_unix_negative: !time/time-1.4.0 {format: unix, value: -1.5}
 t_unix_exponent: !time/time-1.4.0 {format: unix, value: 1.7604628015e+09}
+t_jd_january: !time/time-1.4.0 {format: jd, value: 2460691.0}
+t_mjd_leap_day: !time/time-1.4.0 {format: mjd, value: 60369.0}
+t_jd_pre_gregorian: !time/time-1.4.0 {format: jd, value: 2269074.5}
 ...

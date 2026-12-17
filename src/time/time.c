@@ -3,6 +3,7 @@
 #endif
 
 #include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -147,6 +148,8 @@ ASDF_DESTRUCTOR static void drop_time_auto_regexes(void) {
 /* matplotlib "plot_date" epoch: JD of 0001-01-01 00:00:00 UTC minus one day,
  * i.e. a plot_date value is the number of days from 0001-01-01 UTC plus one. */
 #define JD_PLOT_DATE_EPOCH 1721424.5
+/* Julian Date of Modified Julian Date 0 */
+#define JD_MJD_EPOCH 2400000.5
 #define JD_GALEXSEC_EPOCH 2444244.5 /* 1980-01-06 00:00:00 UTC */
 #define JD_GPS_EPOCH \
     (JD_GALEXSEC_EPOCH + (19.0 / ASDF_SECONDS_PER_DAY)) /* 1980-01-06 00:00:19 TAI */
@@ -169,12 +172,6 @@ static int asdf_time_set_info(asdf_time_t *time, int64_t seconds, long nanosecon
     time->info.ts.tv_sec = (time_t)seconds;
     time->info.ts.tv_nsec = nanoseconds;
     return 0;
-}
-
-
-/* Set the derived info of a time from (possibly unnormalized) UTC fields */
-static int asdf_time_set_info_tm(asdf_time_t *time, const struct tm *tm, long nanoseconds) {
-    return asdf_time_set_info(time, asdf_time_seconds_from_tm(tm), nanoseconds);
 }
 
 
@@ -231,7 +228,7 @@ static int asdf_time_parse_unix(asdf_time_t *time) {
     int32_t nsec = 0;
     long long whole = 0;
     double value = 0.0;
-    double floor_value = 0.0;
+    int64_t seconds = 0;
 
     errno = 0;
     whole = strtoll(str, &rest, 10);
@@ -253,18 +250,25 @@ static int asdf_time_parse_unix(asdf_time_t *time) {
 
     value = strtod(str, &rest);
 
-    if (rest == str || *rest != '\0' || !isfinite(value) || fabs(value) >= 9.2e18)
+    if (rest == str || *rest != '\0' || !asdf_time_split_seconds(value, &seconds, &nsec))
         return -1;
 
-    floor_value = floor(value);
-    nsec = (int32_t)(((value - floor_value) * ASDF_NANOSECONDS_PER_SECOND) + 0.5);
+    return asdf_time_set_info(time, seconds, nsec);
+}
 
-    if (nsec >= ASDF_NANOSECONDS_PER_SECOND) {
-        floor_value += 1.0;
-        nsec -= ASDF_NANOSECONDS_PER_SECOND;
-    }
 
-    return asdf_time_set_info(time, (int64_t)floor_value, nsec);
+/*
+ * Set the derived info of a time from a (fractional) number of days since the
+ * Unix epoch
+ */
+static int asdf_time_set_info_days(asdf_time_t *time, double days) {
+    int64_t seconds = 0;
+    int32_t nsec = 0;
+
+    if (!asdf_time_days_to_seconds(days, &seconds, &nsec))
+        return -1;
+
+    return asdf_time_set_info(time, seconds, nsec);
 }
 
 
@@ -272,12 +276,7 @@ static int asdf_time_parse_jd(asdf_time_t *time) {
     if (UNLIKELY(!time))
         return -1;
 
-    const double jd = strtod(time->value, NULL);
-    struct tm jd_tm;
-    time_t t_nsec = 0;
-
-    asdf_time_jd_to_tm(jd, &jd_tm, &t_nsec);
-    return asdf_time_set_info_tm(time, &jd_tm, (long)t_nsec);
+    return asdf_time_set_info_days(time, strtod(time->value, NULL) - JD_UNIX_EPOCH);
 }
 
 
@@ -285,12 +284,8 @@ static int asdf_time_parse_plot_date(asdf_time_t *time) {
     if (UNLIKELY(!time))
         return -1;
 
-    const double jd = strtod(time->value, NULL) + JD_PLOT_DATE_EPOCH;
-    struct tm tm;
-    time_t t_nsec = 0;
-
-    asdf_time_jd_to_tm(jd, &tm, &t_nsec);
-    return asdf_time_set_info_tm(time, &tm, (long)t_nsec);
+    return asdf_time_set_info_days(
+        time, strtod(time->value, NULL) + (JD_PLOT_DATE_EPOCH - JD_UNIX_EPOCH));
 }
 
 
@@ -301,12 +296,26 @@ static int asdf_time_parse_epoch_seconds(asdf_time_t *time, double epoch_jd) {
     if (UNLIKELY(!time))
         return -1;
 
-    const double jd = strtod(time->value, NULL) / ASDF_SECONDS_PER_DAY + epoch_jd;
-    struct tm tm;
-    time_t t_nsec = 0;
+    int64_t epoch = 0;
+    int32_t epoch_nsec = 0;
+    int64_t seconds = 0;
+    int32_t nsec = 0;
 
-    asdf_time_jd_to_tm(jd, &tm, &t_nsec);
-    return asdf_time_set_info_tm(time, &tm, (long)t_nsec);
+    /* The epoch and the seconds since it are converted separately, so that
+     * the seconds keep their full precision */
+    if (!asdf_time_days_to_seconds(epoch_jd - JD_UNIX_EPOCH, &epoch, &epoch_nsec) ||
+        !asdf_time_split_seconds(strtod(time->value, NULL), &seconds, &nsec))
+        return -1;
+
+    seconds += epoch;
+    nsec += epoch_nsec;
+
+    if (nsec >= ASDF_NANOSECONDS_PER_SECOND) {
+        seconds += 1;
+        nsec -= ASDF_NANOSECONDS_PER_SECOND;
+    }
+
+    return asdf_time_set_info(time, seconds, nsec);
 }
 
 
@@ -314,11 +323,8 @@ static int asdf_time_parse_mjd(asdf_time_t *time) {
     if (UNLIKELY(!time))
         return -1;
 
-    const double mjd = strtod(time->value, NULL);
-    struct tm mjd_tm;
-    time_t t_nsec = 0;
-    asdf_time_mjd_to_tm(mjd, &mjd_tm, &t_nsec);
-    return asdf_time_set_info_tm(time, &mjd_tm, (long)t_nsec);
+    return asdf_time_set_info_days(
+        time, strtod(time->value, NULL) - (JD_UNIX_EPOCH - JD_MJD_EPOCH));
 }
 
 
@@ -331,13 +337,7 @@ static int asdf_time_parse_byear(asdf_time_t *time) {
     if (s && (*s == 'B' || *s == 'b'))
         s++; /* strip optional B prefix from bare-scalar Besselian epoch notation */
 
-    const double byear = strtod(s, NULL);
-    const double jd = asdf_time_byear_to_jd(byear);
-    struct tm tm;
-    time_t t_nsec = 0;
-
-    asdf_time_jd_to_tm(jd, &tm, &t_nsec);
-    return asdf_time_set_info_tm(time, &tm, (long)t_nsec);
+    return asdf_time_set_info_days(time, asdf_time_byear_to_jd(strtod(s, NULL)) - JD_UNIX_EPOCH);
 }
 
 
@@ -350,13 +350,7 @@ static int asdf_time_parse_jyear(asdf_time_t *time) {
     if (s && (*s == 'J' || *s == 'j'))
         s++; /* strip optional J prefix from bare-scalar Julian epoch notation */
 
-    const double jyear = strtod(s, NULL);
-    const double jd = asdf_time_jyear_to_jd(jyear);
-    struct tm tm;
-    time_t t_nsec = 0;
-
-    asdf_time_jd_to_tm(jd, &tm, &t_nsec);
-    return asdf_time_set_info_tm(time, &tm, (long)t_nsec);
+    return asdf_time_set_info_days(time, asdf_time_jyear_to_jd(strtod(s, NULL)) - JD_UNIX_EPOCH);
 }
 
 
@@ -365,24 +359,26 @@ static int asdf_time_parse_decimalyear(asdf_time_t *time) {
         return -1;
 
     const double decimalyear = strtod(time->value, NULL);
+
+    if (!isfinite(decimalyear) || fabs(decimalyear) > INT_MAX)
+        return -1;
+
+    /* The year fraction is scaled by the actual length of that (possibly
+     * leap) year, from the start (Jan 1, 00:00) of the year */
     const int year = (int)floor(decimalyear);
-
-    /* Compute the Julian Date at the start (Jan 1, 00:00) of the integer year
-     * via the unix epoch, then add the year fraction scaled by the actual
-     * length of that (possibly leap) year. */
-    struct tm year_start = {0};
-    year_start.tm_year = year - 1900;
-    year_start.tm_mon = 0;
-    year_start.tm_mday = 1;
-    const int64_t year_start_sec = asdf_time_seconds_from_tm(&year_start);
-    const double jd_year_start = ((double)year_start_sec / ASDF_SECONDS_PER_DAY) + JD_UNIX_EPOCH;
     const int days_in_year = asdf_time_is_leap_year(year) ? 366 : 365;
-    const double jd_time = jd_year_start + ((decimalyear - year) * days_in_year);
+    struct tm year_start = {0};
+    int64_t seconds = 0;
+    int32_t nsec = 0;
 
-    struct tm tm;
-    time_t t_nsec = 0;
-    asdf_time_jd_to_tm(jd_time, &tm, &t_nsec);
-    return asdf_time_set_info_tm(time, &tm, (long)t_nsec);
+    year_start.tm_year = year - ASDF_TM_YEAR_BASE;
+    year_start.tm_mday = 1;
+
+    if (!asdf_time_split_seconds(
+            (decimalyear - year) * days_in_year * ASDF_SECONDS_PER_DAY, &seconds, &nsec))
+        return -1;
+
+    return asdf_time_set_info(time, asdf_time_seconds_from_tm(&year_start) + seconds, nsec);
 }
 
 

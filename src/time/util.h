@@ -97,18 +97,27 @@ ASDF_LOCAL bool asdf_time_tm_from_seconds(int64_t seconds, struct tm *out);
 
 
 /**
- * Convert a Julian Date to UTC calendar fields, and the fractional seconds in
- * nanoseconds (if ``nanoseconds`` is not ``NULL``)
+ * Split a number of seconds into whole seconds (rounded down) and
+ * nanoseconds (rounded to nearest)
+ *
+ * Returns false if the seconds are not finite or overflow ``int64_t``.
  */
-ASDF_LOCAL void asdf_time_jd_to_tm(const double jd, struct tm *t, time_t *nanoseconds);
+ASDF_LOCAL bool asdf_time_split_seconds(
+    double frac_seconds, int64_t *seconds, int32_t *nanoseconds);
 
 
-/** Convert a Modified Julian Date to UTC calendar fields; see `asdf_time_jd_to_tm` */
-ASDF_LOCAL void asdf_time_mjd_to_tm(const double mjd, struct tm *t, time_t *nsec);
+/**
+ * Convert a (fractional) number of days since the Unix epoch to Unix time
+ *
+ * For example, for a Julian Date ``jd`` the days are ``jd - 2440587.5``.
+ * Returns false if the days are not finite or the seconds overflow
+ * ``int64_t``.
+ */
+ASDF_LOCAL bool asdf_time_days_to_seconds(double days, int64_t *seconds, int32_t *nanoseconds);
 
 
 /** Convert a Besselian epoch (e.g. 1950.0 for B1950) to a Julian Date */
-ASDF_LOCAL double asdf_time_byear_to_jd(const double b);
+ASDF_LOCAL double asdf_time_byear_to_jd(double byear);
 
 
 /**
@@ -116,7 +125,7 @@ ASDF_LOCAL double asdf_time_byear_to_jd(const double b);
  *
  * J2000.0 is JD 2451545.0, and one Julian year is exactly 365.25 days.
  */
-ASDF_LOCAL double asdf_time_jyear_to_jd(const double j);
+ASDF_LOCAL double asdf_time_jyear_to_jd(double jyear);
 
 
 /**

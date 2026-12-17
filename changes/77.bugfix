@@ -5,3 +5,9 @@ epoch were not parsed at all, and negative ``unix`` times and ``iso`` times
 without seconds were rejected.  Times are now parsed without relying on
 ``strptime``, ``timegm`` or ``gmtime``, so they are also parsed on platforms
 that lack ``strptime``.
+
+Also fixed several bugs in conversion from Julian dates checked for consistency
+with Astropy: The old code had bugs in it resulting in an offset of 0.5 seconds,
+and the wrong year entirely for dates in January and February.  For dates prior
+to 1582-10-15 it assumes the proleptic Gregorian calendar rather than Julian
+dates, also consistent with Astropy.
