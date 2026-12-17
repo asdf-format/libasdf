@@ -2340,7 +2340,7 @@
     </function-decl>
   </abi-instr>
   <abi-instr address-size='64' path='src/file.c' language='LANG_C11'>
-    <class-decl name='asdf_timestamp_t' is-struct='yes' naming-typedef-id='611a96c6' visibility='default' size-in-bits='192' hash='9424f17cded74030' id='6fc9bfeb'>
+    <class-decl name='asdf_timestamp' is-struct='yes' visibility='default' size-in-bits='192' hash='5408e8270a58c540' id='3c4f9db0'>
       <data-member access='public' layout-offset-in-bits='0'>
         <var-decl name='seconds' type-id='9da381c4' visibility='default'/>
       </data-member>
@@ -2355,7 +2355,7 @@
       </data-member>
     </class-decl>
     <typedef-decl name='asdf_depth_t' type-id='9da381c4' size-in-bits='64' hash='b119fe0931d2ee10' id='ef85e943'/>
-    <typedef-decl name='asdf_timestamp_t' type-id='6fc9bfeb' size-in-bits='192' id='611a96c6'/>
+    <typedef-decl name='asdf_timestamp_t' type-id='3c4f9db0' size-in-bits='192' id='611a96c6'/>
     <typedef-decl name='asdf_value_pred_t' type-id='eef06faa' size-in-bits='64' hash='fd7a63c0c6c822c4' id='55806fb9'/>
     <pointer-type-def type-id='241167d5' size-in-bits='64' hash='661a254854423263' id='c666b66d'/>
     <pointer-type-def type-id='2f407acc' size-in-bits='64' hash='16e492289e8fb1ce' id='48817812'/>

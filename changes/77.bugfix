@@ -1,0 +1,7 @@
+Fixed some bugs in computing the ``info`` fields of ``time/time`` values:
+``unix`` times were off by the reader's local UTC offset, date-only values
+(e.g. ``2025-10-14`` or ``2025:287``) and the time one second before the Unix
+epoch were not parsed at all, and negative ``unix`` times and ``iso`` times
+without seconds were rejected.  Times are now parsed without relying on
+``strptime``, ``timegm`` or ``gmtime``, so they are also parsed on platforms
+that lack ``strptime``.

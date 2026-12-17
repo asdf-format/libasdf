@@ -85,18 +85,184 @@ ASDF_LOCAL int64_t asdf_time_seconds_from_tm(const struct tm *tm);
 
 
 /**
+ * Convert Unix (POSIX) time to UTC calendar fields; the inverse of
+ * `asdf_time_seconds_from_tm`
+ *
+ * This is a portable and thread-safe equivalent of `gmtime_r`, but for a
+ * 64-bit time regardless of the size of ``time_t``.  All fields of ``out``
+ * are set, including ``tm_wday`` and ``tm_yday``, and ``tm_isdst`` is 0.
+ * Returns false if the year does not fit in ``tm_year``.
+ */
+ASDF_LOCAL bool asdf_time_tm_from_seconds(int64_t seconds, struct tm *out);
+
+
+/**
+ * Convert a Julian Date to UTC calendar fields, and the fractional seconds in
+ * nanoseconds (if ``nanoseconds`` is not ``NULL``)
+ */
+ASDF_LOCAL void asdf_time_jd_to_tm(const double jd, struct tm *t, time_t *nanoseconds);
+
+
+/** Convert a Modified Julian Date to UTC calendar fields; see `asdf_time_jd_to_tm` */
+ASDF_LOCAL void asdf_time_mjd_to_tm(const double mjd, struct tm *t, time_t *nsec);
+
+
+/** Convert a Besselian epoch (e.g. 1950.0 for B1950) to a Julian Date */
+ASDF_LOCAL double asdf_time_byear_to_jd(const double b);
+
+
+/**
+ * Convert a Julian epoch (e.g. 2000.0 for J2000) to a Julian Date
+ *
+ * J2000.0 is JD 2451545.0, and one Julian year is exactly 365.25 days.
+ */
+ASDF_LOCAL double asdf_time_jyear_to_jd(const double j);
+
+
+/**
+ * Flags selecting variations on the ISO 8601-like date and time syntax, as
+ * read by `asdf_time_parse_iso` and written by `asdf_time_format_iso`
+ *
+ * When parsing, the flags say which variations are accepted.  Without any
+ * flags only ``YYYY-MM-DD[T ]HH:MM:SS[.fff]`` is accepted, and that only with
+ * at least one separator flag.
+ *
+ * When formatting, the flags say which variations may be written; see
+ * `asdf_time_format_iso` for how each one is used.
+ *
+ * This should not be confused with `asdf_timestamp_flag_t`; it has overlap
+ * with it, but that only describes the form of one YAML timestamp, whereas
+ * these flags cover a wider range of variations allowed by the different
+ * time/time formats.
+ */
+typedef enum {
+    /** Allow a date alone, ``YYYY-MM-DD`` (always with two-digit fields) */
+    ASDF_TIME_ISO_DATE_ONLY = 1U << 0,
+    /** Allow ``T`` or ``t`` between the date and the time */
+    ASDF_TIME_ISO_SEP_T = 1U << 1,
+    /** Allow one or more spaces or tabs between the date and the time */
+    ASDF_TIME_ISO_SEP_BLANK = 1U << 2,
+    /** Allow one-digit months, days, and hours (when there is a time) */
+    ASDF_TIME_ISO_SHORT_FIELDS = 1U << 3,
+    /** Allow a time without seconds, ``HH:MM`` */
+    ASDF_TIME_ISO_NO_SECONDS = 1U << 4,
+    /**
+     * Allow a time zone after the time: ``Z``, or a UTC offset ``+HH``,
+     * ``+HH:MM`` (one-digit hours allowed), optionally preceded by blanks
+     */
+    ASDF_TIME_ISO_TZ = 1U << 5,
+    /** Also allow a signed five-digit year ``[+-]YYYYY``, as in FITS */
+    ASDF_TIME_ISO_LONG_YEAR = 1U << 6,
+} asdf_time_iso_flag_t;
+
+
+/** The YAML 1.1 timestamp syntax (see `asdf_time_parse_timestamp`) */
+#define ASDF_TIME_ISO_YAML \
+    (ASDF_TIME_ISO_DATE_ONLY | ASDF_TIME_ISO_SEP_T | ASDF_TIME_ISO_SEP_BLANK | \
+     ASDF_TIME_ISO_SHORT_FIELDS | ASDF_TIME_ISO_TZ)
+
+
+/**
+ * A date and time as written, plus what ``struct tm`` has no portable fields
+ * for
+ *
+ * As always with ``struct tm``, ``tm_year`` counts from 1900 and ``tm_mon``
+ * from 0.  Only the date and time fields of ``tm`` are set by the parsers;
+ * use `asdf_time_fields_seconds` to get the instant they represent.
+ */
+typedef struct {
+    struct tm tm;
+    /** Fractional seconds, in nanoseconds */
+    int32_t nanoseconds;
+    /** The UTC offset, in seconds east of UTC (0 if no time zone given) */
+    int32_t utc_offset;
+    /** `asdf_timestamp_flag_t` flags describing the form of the input */
+    uint32_t flags;
+} asdf_time_fields_t;
+
+
+/**
+ * Parse an ISO 8601-like date and time, with the variations allowed by
+ * ``opts`` (a combination of `asdf_time_iso_flag_t`), into ``out`` (if not
+ * ``NULL``)
+ *
+ * Returns false if the text does not match the syntax in full, or is not a
+ * real date and time, e.g. ``2001-02-30``.  Fractional seconds beyond
+ * nanoseconds are truncated, and a seconds value of ``60`` (a leap second) is
+ * allowed.
+ */
+ASDF_LOCAL bool asdf_time_parse_iso(
+    const char *str, size_t len, unsigned int opts, asdf_time_fields_t *out);
+
+
+/**
+ * Parse a year and day-of-year date and time ``YYYY:DDD[:HH:MM[:SS[.fff]]]``
+ * into ``out`` (if not ``NULL``)
+ *
+ * The day of the year is stored as a day of January (``tm_mon`` 0, and
+ * ``tm_mday`` 1 to 366), which `asdf_time_fields_seconds` carries over into
+ * the right month.
+ */
+ASDF_LOCAL bool asdf_time_parse_yday(const char *str, size_t len, asdf_time_fields_t *out);
+
+
+/**
+ * Scan optional fractional seconds ``.fff`` at ``*ptr``, into ``nanoseconds``
+ *
+ * If there is no ``.`` nothing is scanned and ``nanoseconds`` is unchanged.
+ * The digits may be empty, as in ``12:00:00.``, and digits beyond nanoseconds
+ * are truncated.
+ */
+ASDF_LOCAL void asdf_time_scan_fraction(const char **ptr, const char *end, int32_t *nanoseconds);
+
+
+/** Return the UTC instant of parsed fields, in Unix (POSIX) time */
+ASDF_LOCAL int64_t asdf_time_fields_seconds(const asdf_time_fields_t *fields);
+
+
+/**
  * Return true if the text is a valid YAML 1.1 timestamp, and if so parse it
  * into ``value`` (if not ``NULL``)
  *
  * The accepted forms are those of the regular expression in
  * https://yaml.org/type/timestamp.html (as also implemented by PyYAML),
  * e.g. ``2001-12-14``, ``2001-12-14t21:59:43.10-05:00``, or
- * ``2001-12-14 21:59:43.10 -5``.  Text matching that syntax but not a real
- * date or time, e.g. ``2001-02-30``, is not a timestamp.  Fractional seconds
- * beyond nanoseconds are truncated, and a seconds value of ``60`` (a leap
- * second) is read as the first second of the next minute.
+ * ``2001-12-14 21:59:43.10 -5``; that is `asdf_time_parse_iso` with
+ * `ASDF_TIME_ISO_YAML`.  A seconds value of ``60`` (a leap second) is read
+ * as the first second of the next minute.
  */
 ASDF_LOCAL bool asdf_time_parse_timestamp(const char *scalar, size_t len, asdf_timestamp_t *value);
+
+
+/**
+ * Format a date and time in the ISO 8601-like syntax
+ *
+ * This is the inverse of `asdf_time_parse_iso`: ``fields->tm`` gives the
+ * date and time as written (only its date and time-of-day fields are used),
+ * at the UTC offset ``fields->utc_offset``.  The fractional seconds are
+ * written in the fewest digits needed, and not at all if zero.
+ *
+ * ``opts`` (a combination of `asdf_time_iso_flag_t`) say which variations
+ * may be written:
+ *
+ * - `ASDF_TIME_ISO_DATE_ONLY`: write only the date if ``fields->flags`` has
+ *   `ASDF_TIMESTAMP_DATE_ONLY`
+ * - `ASDF_TIME_ISO_SEP_T` / `ASDF_TIME_ISO_SEP_BLANK`: separate the date and
+ *   time with ``T``, or else with a space; one of them is required
+ * - `ASDF_TIME_ISO_TZ`: write the time zone (``Z`` or ``+HH:MM``), unless
+ *   ``fields->flags`` has `ASDF_TIMESTAMP_NO_TZ`
+ * - `ASDF_TIME_ISO_LONG_YEAR`: write a year outside 0 to 9999 as
+ *   ``[+-]YYYYY``
+ *
+ * The other flags are accepted but have no effect: fields are always written
+ * in full.
+ *
+ * Returns false if the fields are out of range, if they cannot be written
+ * with the given ``opts`` (including a nonzero UTC offset without a time zone,
+ * which would be read back as UTC), or if ``buf`` is too small.
+ */
+ASDF_LOCAL bool asdf_time_format_iso(
+    char *buf, size_t size, const asdf_time_fields_t *fields, unsigned int opts);
 
 
 /** Large enough for any output of `asdf_time_format_timestamp` */

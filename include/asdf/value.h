@@ -132,81 +132,6 @@ typedef enum {
 
 
 /**
- * Flags for `asdf_timestamp_t` describing how a timestamp scalar is
- * formatted
- *
- * The existing flags only affect the textual form of the timestamp, not the
- * time instant it represents.  This can be ignored by most users unless they
- * have particular timestamp-formatting requirements; it does, however, allow
- * timestamps to be round-tripped without loss.
- */
-typedef enum {
-    /**
-     * The timestamp is a date only, e.g. ``2002-12-14``, which YAML defines
-     * as midnight UTC on that date.  The time of day and UTC offset are not
-     * written.
-     */
-    ASDF_TIMESTAMP_DATE_ONLY = 1 << 0,
-    /**
-     * No UTC offset is written (YAML then defines the time to be in UTC).
-     * When not set a ``Z`` or ``+HH:MM`` / ``-HH:MM`` offset is written.
-     */
-    ASDF_TIMESTAMP_NO_TZ = 1 << 1,
-} asdf_timestamp_flag_t;
-
-
-/**
- * A YAML timestamp: a calendar date and time of day, with optional
- * fractional seconds and UTC offset
- *
- * This is the C representation of values of type `ASDF_VALUE_TIMESTAMP`.  It
- * is a plain struct, owned by the caller; reading a timestamp fills one in
- * (`asdf_value_as_timestamp`) and writing one takes a pointer to it
- * (`asdf_value_of_timestamp`).
- *
- * The instant is always stored relative to UTC, in ``seconds`` and
- * ``nanoseconds``.  The ``utc_offset`` and ``flags`` only record how the
- * timestamp was written, so that it can be written again the same way.  For
- * example ``2001-12-14T21:59:43.10-05:00`` has the same ``seconds`` and
- * ``nanoseconds`` as ``2001-12-15T02:59:43.1Z``, and ``utc_offset`` of
- * ``-18000``.
- *
- * A zero-initialized `asdf_timestamp_t` is 1970-01-01T00:00:00Z.  To build a
- * timestamp from a local date and time, rather than from a UTC time, use
- * `asdf_timestamp_from_tm`.
- *
- * Leap seconds are not counted, as in POSIX time; a time of ``23:59:60`` is
- * read as the first second of the next day.
- */
-typedef struct {
-    /** Seconds since 1970-01-01T00:00:00Z, not counting leap seconds */
-    int64_t seconds;
-    /** Nanoseconds past ``seconds``, from 0 to 999999999 */
-    int32_t nanoseconds;
-    /**
-     * UTC offset of the timestamp as written, in seconds east of UTC (e.g.
-     * ``-18000`` for ``-05:00``); must be a whole number of minutes.  See
-     * `ASDF_UTC_OFFSET`.
-     */
-    int32_t utc_offset;
-    /** Bitwise OR of `asdf_timestamp_flag_t` values */
-    uint32_t flags;
-} asdf_timestamp_t;
-
-
-/**
- * Return a UTC offset in seconds, as used by `asdf_timestamp_t`, from hours
- * and minutes
- *
- * The minutes take the sign of the hours, so ``ASDF_UTC_OFFSET(-3, 30)`` is
- * the offset ``-03:30``.  For offsets less than an hour west of UTC pass a
- * negative number of minutes, e.g. ``ASDF_UTC_OFFSET(0, -30)``.
- */
-#define ASDF_UTC_OFFSET(hours, minutes) \
-    ((int32_t)(((hours) * 3600) + (((hours) < 0 ? -1 : 1) * (minutes) * 60)))
-
-
-/**
  * Return type for many functions that return a value out of the ASDF tree
  *
  * `ASDF_VALUE_OK` means that the path to the value exists, and that the value
@@ -633,6 +558,9 @@ ASDF_EXPORT asdf_value_err_t
 asdf_mapping_set_float(asdf_mapping_t *mapping, const char *key, float val);
 ASDF_EXPORT asdf_value_err_t
 asdf_mapping_set_double(asdf_mapping_t *mapping, const char *key, double val);
+
+// Forward-declaration
+typedef struct asdf_timestamp asdf_timestamp_t;
 
 ASDF_EXPORT asdf_value_err_t
 asdf_mapping_set_timestamp(asdf_mapping_t *mapping, const char *key, const asdf_timestamp_t *val);
@@ -1476,6 +1404,80 @@ ASDF_EXPORT void asdf_find_iter_destroy(asdf_find_iter_t *iter);
  * Time zones are given only as fixed UTC offsets; there is no support for
  * named time zones or daylight saving time rules.
  */
+
+/**
+ * Flags for `asdf_timestamp_t` describing how a timestamp scalar is
+ * formatted
+ *
+ * The existing flags only affect the textual form of the timestamp, not the
+ * time instant it represents.  This can be ignored by most users unless they
+ * have particular timestamp-formatting requirements; it does, however, allow
+ * timestamps to be round-tripped without loss.
+ */
+typedef enum {
+    /**
+     * The timestamp is a date only, e.g. ``2002-12-14``, which YAML defines
+     * as midnight UTC on that date.  The time of day and UTC offset are not
+     * written.
+     */
+    ASDF_TIMESTAMP_DATE_ONLY = 1 << 0,
+    /**
+     * No UTC offset is written (YAML then defines the time to be in UTC).
+     * When not set a ``Z`` or ``+HH:MM`` / ``-HH:MM`` offset is written.
+     */
+    ASDF_TIMESTAMP_NO_TZ = 1 << 1,
+} asdf_timestamp_flag_t;
+
+
+/**
+ * A YAML timestamp: a calendar date and time of day, with optional
+ * fractional seconds and UTC offset
+ *
+ * This is the C representation of values of type `ASDF_VALUE_TIMESTAMP`.  It
+ * is a plain struct, owned by the caller; reading a timestamp fills one in
+ * (`asdf_value_as_timestamp`) and writing one takes a pointer to it
+ * (`asdf_value_of_timestamp`).
+ *
+ * The instant is always stored relative to UTC, in ``seconds`` and
+ * ``nanoseconds``.  The ``utc_offset`` and ``flags`` only record how the
+ * timestamp was written, so that it can be written again the same way.  For
+ * example ``2001-12-14T21:59:43.10-05:00`` has the same ``seconds`` and
+ * ``nanoseconds`` as ``2001-12-15T02:59:43.1Z``, and ``utc_offset`` of
+ * ``-18000``.
+ *
+ * A zero-initialized `asdf_timestamp_t` is 1970-01-01T00:00:00Z.  To build a
+ * timestamp from a local date and time, rather than from a UTC time, use
+ * `asdf_timestamp_from_tm`.
+ *
+ * Leap seconds are not counted, as in POSIX time; a time of ``23:59:60`` is
+ * read as the first second of the next day.
+ */
+typedef struct asdf_timestamp {
+    /** Seconds since 1970-01-01T00:00:00Z, not counting leap seconds */
+    int64_t seconds;
+    /** Nanoseconds past ``seconds``, from 0 to 999999999 */
+    int32_t nanoseconds;
+    /**
+     * UTC offset of the timestamp as written, in seconds east of UTC (e.g.
+     * ``-18000`` for ``-05:00``); must be a whole number of minutes.  See
+     * `ASDF_UTC_OFFSET`.
+     */
+    int32_t utc_offset;
+    /** Bitwise OR of `asdf_timestamp_flag_t` values */
+    uint32_t flags;
+} asdf_timestamp_t;
+
+
+/**
+ * Return a UTC offset in seconds, as used by `asdf_timestamp_t`, from hours
+ * and minutes
+ *
+ * The minutes take the sign of the hours, so ``ASDF_UTC_OFFSET(-3, 30)`` is
+ * the offset ``-03:30``.  For offsets less than an hour west of UTC pass a
+ * negative number of minutes, e.g. ``ASDF_UTC_OFFSET(0, -30)``.
+ */
+#define ASDF_UTC_OFFSET(hours, minutes) \
+    ((int32_t)(((hours) * 3600) + (((hours) < 0 ? -1 : 1) * (minutes) * 60)))
 
 
 /**

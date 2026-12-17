@@ -60,7 +60,7 @@ AC_CONFIG_AUX_DIR([build-aux])
 AC_CANONICAL_HOST
 AM_INIT_AUTOMAKE([foreign subdir-objects])
 
-# needed for strptime, at the very least...
+# needed for POSIX/GNU extensions such as asprintf and strndup
 AC_USE_SYSTEM_EXTENSIONS
 
 LT_INIT([disable-static])
@@ -94,9 +94,6 @@ AX_CHECK_ENDIAN_DECL([htobe32])
 AX_CHECK_ENDIAN_DECL([htobe64])
 AX_CHECK_ENDIAN_DECL([le32toh])
 AX_CHECK_ENDIAN_DECL([htole32])
-
-# Check functions
-AC_CHECK_FUNCS([strptime])
 
 # Check for usable _Float16 for datatype support
 # Requires that `isinf` works, as that is used in some of the datatype

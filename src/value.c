@@ -3534,10 +3534,6 @@ cleanup:
 
 /** Timestamp helpers */
 
-/* 1970-01-01 was a Thursday */
-#define EPOCH_WEEKDAY 4
-#define DAYS_PER_WEEK 7
-
 
 static bool asdf_utc_offset_valid(int32_t utc_offset) {
     return utc_offset > -ASDF_SECONDS_PER_DAY && utc_offset < ASDF_SECONDS_PER_DAY &&
@@ -3563,11 +3559,6 @@ int asdf_timestamp_from_tm(
 
 int asdf_timestamp_to_tm(const asdf_timestamp_t *timestamp, struct tm *out, bool local) {
     int64_t seconds = 0;
-    int64_t days = 0;
-    int64_t seconds_of_day = 0;
-    int64_t year = 0;
-    int month = 0;
-    int day = 0;
 
     if (UNLIKELY(!timestamp || !out || !asdf_utc_offset_valid(timestamp->utc_offset)))
         return -1;
@@ -3582,24 +3573,7 @@ int asdf_timestamp_to_tm(const asdf_timestamp_t *timestamp, struct tm *out, bool
         seconds += timestamp->utc_offset;
     }
 
-    days = asdf_floor_div(seconds, ASDF_SECONDS_PER_DAY);
-    seconds_of_day = asdf_floor_mod(seconds, ASDF_SECONDS_PER_DAY);
-    asdf_time_civil_from_days(days, &year, &month, &day);
-
-    if (year - ASDF_TM_YEAR_BASE > INT_MAX || year - ASDF_TM_YEAR_BASE < INT_MIN)
-        return -1;
-
-    memset(out, 0, sizeof(*out));
-    out->tm_year = (int)(year - ASDF_TM_YEAR_BASE);
-    out->tm_mon = month - 1;
-    out->tm_mday = day;
-    out->tm_hour = (int)(seconds_of_day / ASDF_SECONDS_PER_HOUR);
-    out->tm_min = (int)((seconds_of_day % ASDF_SECONDS_PER_HOUR) / ASDF_SECONDS_PER_MINUTE);
-    out->tm_sec = (int)(seconds_of_day % ASDF_SECONDS_PER_MINUTE);
-    out->tm_wday = (int)asdf_floor_mod(days + EPOCH_WEEKDAY, DAYS_PER_WEEK);
-    out->tm_yday = (int)(days - asdf_time_days_from_civil(year, 1, 1));
-    out->tm_isdst = 0;
-    return 0;
+    return asdf_time_tm_from_seconds(seconds, out) ? 0 : -1;
 }
 
 
