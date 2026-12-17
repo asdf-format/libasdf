@@ -128,8 +128,10 @@ void asdf_time_civil_from_days(int64_t days, int64_t *year, int *month, int *day
  * ERFA and astropy.
  */
 
-#define JD_B1900 2415020.31352
-#define JD_J2000 2451545.0
+/* The B1900 and J2000 epochs, JD 2415020.31352 and JD 2451545.0, as days
+ * since the Unix epoch.  As full Julian Dates these would lose precision. */
+#define B1900_UNIX_DAYS -25567.18648
+#define J2000_UNIX_DAYS 10957.5
 #define JD_YEAR_LENGTH 365.25
 #define AVG_YEAR_LENGTH 365.242198781
 
@@ -184,15 +186,13 @@ bool asdf_time_days_to_seconds(double days, int64_t *seconds, int32_t *nanosecon
 }
 
 
-double asdf_time_byear_to_jd(double byear) {
-    return JD_B1900 + (AVG_YEAR_LENGTH * (byear - 1900.0));
+double asdf_time_byear_to_days(double byear) {
+    return B1900_UNIX_DAYS + (AVG_YEAR_LENGTH * (byear - 1900.0));
 }
 
 
-/* Julian epoch (jyear) to Julian Date: J2000.0 == JD 2451545.0, one Julian year
- * is exactly 365.25 days. */
-double asdf_time_jyear_to_jd(double jyear) {
-    return JD_J2000 + (JD_YEAR_LENGTH * (jyear - 2000.0));
+double asdf_time_jyear_to_days(double jyear) {
+    return J2000_UNIX_DAYS + (JD_YEAR_LENGTH * (jyear - 2000.0));
 }
 
 

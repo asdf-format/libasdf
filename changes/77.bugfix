@@ -11,3 +11,6 @@ with Astropy: The old code had bugs in it resulting in an offset of 0.5 seconds,
 and the wrong year entirely for dates in January and February.  For dates prior
 to 1582-10-15 it assumes the proleptic Gregorian calendar rather than Julian
 dates, also consistent with Astropy.
+
+Fixed accuracy with conversion from gps, byear, and jyear formats as compared
+to Astropy.

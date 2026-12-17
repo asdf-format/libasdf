@@ -128,11 +128,19 @@ ASDF_DESTRUCTOR static void drop_time_auto_regexes(void) {
      ASDF_TIME_ISO_SHORT_FIELDS | ASDF_TIME_ISO_LONG_YEAR)
 
 
+/* Julian Date of the Unix epoch, 1970-01-01 00:00:00 */
+#define JD_UNIX_EPOCH 2440587.5
+/* matplotlib "plot_date" epoch: JD of 0001-01-01 00:00:00 UTC minus one day,
+ * i.e. a plot_date value is the number of days from 0001-01-01 UTC plus one. */
+#define JD_PLOT_DATE_EPOCH 1721424.5
+/* Julian Date of Modified Julian Date 0 */
+#define JD_MJD_EPOCH 2400000.5
+
 /*
- * Epochs (as Julian Dates) for the "seconds from epoch" formats.  Each JD below
- * is the Julian Date of the epoch's calendar instant, anchored on
- * JD_UNIX_EPOCH (JD of 1970-01-01 00:00:00).  unix_tai reuses JD_UNIX_EPOCH
- * (same 1970-01-01 epoch, but the TAI scale).
+ * Epochs (as Unix times) for the "seconds from epoch" formats.  These are
+ * whole seconds, so that the epoch is exact to the second.
+ *
+ * unix_tai has the same 1970-01-01 epoch as unix, but on the TAI scale.
  *
  * Epoch dates/scales are from astropy's TimeFromEpoch subclasses in
  * ``astropy/time/formats.py``
@@ -144,18 +152,12 @@ ASDF_DESTRUCTOR static void drop_time_auto_regexes(void) {
  * applied to `unix`.  galexsec and utime are UTC (leap seconds ignored, like
  * unix).
  */
-#define JD_UNIX_EPOCH 2440587.5
-/* matplotlib "plot_date" epoch: JD of 0001-01-01 00:00:00 UTC minus one day,
- * i.e. a plot_date value is the number of days from 0001-01-01 UTC plus one. */
-#define JD_PLOT_DATE_EPOCH 1721424.5
-/* Julian Date of Modified Julian Date 0 */
-#define JD_MJD_EPOCH 2400000.5
-#define JD_GALEXSEC_EPOCH 2444244.5 /* 1980-01-06 00:00:00 UTC */
-#define JD_GPS_EPOCH \
-    (JD_GALEXSEC_EPOCH + (19.0 / ASDF_SECONDS_PER_DAY)) /* 1980-01-06 00:00:19 TAI */
-#define JD_CXCSEC_EPOCH 2450814.5                       /* 1998-01-01 00:00:00 TT */
-#define JD_TAI_SECONDS_EPOCH 2436204.5                  /* 1958-01-01 00:00:00 TAI */
-#define JD_UTIME_EPOCH 2443874.5                        /* 1979-01-01 00:00:00 UTC */
+#define UNIX_TAI_EPOCH 0LL               /* 1970-01-01 00:00:00 TAI */
+#define GALEXSEC_EPOCH 315964800LL       /* 1980-01-06 00:00:00 UTC */
+#define GPS_EPOCH 315964819LL            /* 1980-01-06 00:00:19 TAI */
+#define CXCSEC_EPOCH 883612800LL         /* 1998-01-01 00:00:00 TT */
+#define TAI_SECONDS_EPOCH (-378691200LL) /* 1958-01-01 00:00:00 TAI */
+#define UTIME_EPOCH 283996800LL          /* 1979-01-01 00:00:00 UTC */
 
 /*
  * Set the derived info of a time from a Unix time
@@ -291,31 +293,18 @@ static int asdf_time_parse_plot_date(asdf_time_t *time) {
 
 /* Seconds-from-epoch formats (gps, unix_tai, cxcsec, galexsec, tai_seconds,
  * utime): the value is a count of SI seconds since a fixed epoch (given as a
- * Julian Date).  See the epoch #defines for the leap-second/scale caveat. */
-static int asdf_time_parse_epoch_seconds(asdf_time_t *time, double epoch_jd) {
+ * Unix time).  See the epoch #defines for the leap-second/scale caveat. */
+static int asdf_time_parse_epoch_seconds(asdf_time_t *time, int64_t epoch) {
     if (UNLIKELY(!time))
         return -1;
 
-    int64_t epoch = 0;
-    int32_t epoch_nsec = 0;
     int64_t seconds = 0;
     int32_t nsec = 0;
 
-    /* The epoch and the seconds since it are converted separately, so that
-     * the seconds keep their full precision */
-    if (!asdf_time_days_to_seconds(epoch_jd - JD_UNIX_EPOCH, &epoch, &epoch_nsec) ||
-        !asdf_time_split_seconds(strtod(time->value, NULL), &seconds, &nsec))
+    if (!asdf_time_split_seconds(strtod(time->value, NULL), &seconds, &nsec))
         return -1;
 
-    seconds += epoch;
-    nsec += epoch_nsec;
-
-    if (nsec >= ASDF_NANOSECONDS_PER_SECOND) {
-        seconds += 1;
-        nsec -= ASDF_NANOSECONDS_PER_SECOND;
-    }
-
-    return asdf_time_set_info(time, seconds, nsec);
+    return asdf_time_set_info(time, epoch + seconds, nsec);
 }
 
 
@@ -337,7 +326,7 @@ static int asdf_time_parse_byear(asdf_time_t *time) {
     if (s && (*s == 'B' || *s == 'b'))
         s++; /* strip optional B prefix from bare-scalar Besselian epoch notation */
 
-    return asdf_time_set_info_days(time, asdf_time_byear_to_jd(strtod(s, NULL)) - JD_UNIX_EPOCH);
+    return asdf_time_set_info_days(time, asdf_time_byear_to_days(strtod(s, NULL)));
 }
 
 
@@ -350,7 +339,7 @@ static int asdf_time_parse_jyear(asdf_time_t *time) {
     if (s && (*s == 'J' || *s == 'j'))
         s++; /* strip optional J prefix from bare-scalar Julian epoch notation */
 
-    return asdf_time_set_info_days(time, asdf_time_jyear_to_jd(strtod(s, NULL)) - JD_UNIX_EPOCH);
+    return asdf_time_set_info_days(time, asdf_time_jyear_to_days(strtod(s, NULL)));
 }
 
 
@@ -402,22 +391,22 @@ int asdf_time_parse(asdf_time_t *time) {
         status = asdf_time_parse_plot_date(time);
         break;
     case ASDF_TIME_FORMAT_GPS:
-        status = asdf_time_parse_epoch_seconds(time, JD_GPS_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, GPS_EPOCH);
         break;
     case ASDF_TIME_FORMAT_UNIX_TAI:
-        status = asdf_time_parse_epoch_seconds(time, JD_UNIX_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, UNIX_TAI_EPOCH);
         break;
     case ASDF_TIME_FORMAT_CXCSEC:
-        status = asdf_time_parse_epoch_seconds(time, JD_CXCSEC_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, CXCSEC_EPOCH);
         break;
     case ASDF_TIME_FORMAT_GALEXSEC:
-        status = asdf_time_parse_epoch_seconds(time, JD_GALEXSEC_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, GALEXSEC_EPOCH);
         break;
     case ASDF_TIME_FORMAT_TAI_SECONDS:
-        status = asdf_time_parse_epoch_seconds(time, JD_TAI_SECONDS_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, TAI_SECONDS_EPOCH);
         break;
     case ASDF_TIME_FORMAT_UTIME:
-        status = asdf_time_parse_epoch_seconds(time, JD_UTIME_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, UTIME_EPOCH);
         break;
     case ASDF_TIME_FORMAT_MJD:
         status = asdf_time_parse_mjd(time);

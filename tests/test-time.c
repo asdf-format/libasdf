@@ -204,7 +204,9 @@ MU_TEST(test_asdf_time_format_detection) {
  * consistently with Astropy.
  *
  * A Julian Date as a ``double`` only has a precision of tens of microseconds,
- * so these are compared to within a tolerance.
+ * so these are compared to within a tolerance.  The values given as other
+ * counts (of seconds or years) are converted without going through a Julian
+ * Date, and so must agree with astropy more closely.
  */
 MU_TEST(test_asdf_time_info) {
     const char *path = get_fixture_file_path("time.asdf");
@@ -251,6 +253,10 @@ MU_TEST(test_asdf_time_info) {
         {"t_jd_january", 1736942400, 0, {2025, 1, 15, 12, 0, 0}, 3, 14, 100000},
         {"t_mjd_leap_day", 1709164800, 0, {2024, 2, 29, 0, 0, 0}, 4, 59, 100000},
         {"t_jd_pre_gregorian", -14818723200, 0, {1500, 6, 1, 0, 0, 0}, 5, 151, 100000},
+        /* These are from astropy, to within the rounding of the input value */
+        {"t_gps", 1760448401, 20999908, {2025, 10, 14, 13, 26, 41}, 2, 286, 1000},
+        {"t_byear", 1760448400, 861015264, {2025, 10, 14, 13, 26, 40}, 2, 286, 1000},
+        {"t_jyear", 1760506096, 404525312, {2025, 10, 15, 5, 28, 16}, 3, 287, 1000},
     };
 
     for (size_t idx = 0; idx < sizeof(cases) / sizeof(cases[0]); idx++) {

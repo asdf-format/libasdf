@@ -116,16 +116,22 @@ ASDF_LOCAL bool asdf_time_split_seconds(
 ASDF_LOCAL bool asdf_time_days_to_seconds(double days, int64_t *seconds, int32_t *nanoseconds);
 
 
-/** Convert a Besselian epoch (e.g. 1950.0 for B1950) to a Julian Date */
-ASDF_LOCAL double asdf_time_byear_to_jd(double byear);
+/**
+ * Convert a Besselian epoch (e.g. 1950.0 for B1950) to days since the Unix
+ * epoch, for `asdf_time_days_to_seconds`
+ *
+ * B1900.0 is JD 2415020.31352, and one Besselian year is 365.242198781 days.
+ */
+ASDF_LOCAL double asdf_time_byear_to_days(double byear);
 
 
 /**
- * Convert a Julian epoch (e.g. 2000.0 for J2000) to a Julian Date
+ * Convert a Julian epoch (e.g. 2000.0 for J2000) to days since the Unix
+ * epoch, for `asdf_time_days_to_seconds`
  *
  * J2000.0 is JD 2451545.0, and one Julian year is exactly 365.25 days.
  */
-ASDF_LOCAL double asdf_time_jyear_to_jd(double jyear);
+ASDF_LOCAL double asdf_time_jyear_to_days(double jyear);
 
 
 /**
