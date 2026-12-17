@@ -718,7 +718,7 @@
         <var-decl name='write_cleanups' type-id='20aea50f' visibility='default'/>
       </data-member>
     </class-decl>
-    <class-decl name='asdf_history_entry_t' is-struct='yes' naming-typedef-id='21187959' visibility='default' size-in-bits='192' hash='bb6c1140324a2bd2' id='d66aeb10'>
+    <class-decl name='asdf_history_entry_t' is-struct='yes' naming-typedef-id='21187959' visibility='default' size-in-bits='192' hash='a2d41246d280a8b5' id='d66aeb10'>
       <data-member access='public' layout-offset-in-bits='0'>
         <var-decl name='description' type-id='80f4b756' visibility='default'/>
       </data-member>
@@ -878,14 +878,6 @@
         <var-decl name='homepage' type-id='80f4b756' visibility='default'/>
       </data-member>
     </class-decl>
-    <class-decl name='asdf_time_info_t' is-struct='yes' naming-typedef-id='8ce8c124' visibility='default' size-in-bits='576' hash='d8366630577f2700' id='a56a92a1'>
-      <data-member access='public' layout-offset-in-bits='0'>
-        <var-decl name='ts' type-id='a9c79a1f' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='128'>
-        <var-decl name='tm' type-id='dddf6ca2' visibility='default'/>
-      </data-member>
-    </class-decl>
     <class-decl name='asdf_time_location_t' is-struct='yes' naming-typedef-id='f819cfff' visibility='default' size-in-bits='192' hash='ecab41d22b33e317' id='ef00b75a'>
       <data-member access='public' layout-offset-in-bits='0'>
         <var-decl name='longitude' type-id='a0eb0f08' visibility='default'/>
@@ -897,21 +889,35 @@
         <var-decl name='height' type-id='a0eb0f08' visibility='default'/>
       </data-member>
     </class-decl>
-    <class-decl name='asdf_time_t' is-struct='yes' naming-typedef-id='cb759bb5' visibility='default' size-in-bits='896' hash='52f52d687471cd95' id='f65889d2'>
+    <class-decl name='asdf_time_t' is-struct='yes' naming-typedef-id='cb759bb5' visibility='default' size-in-bits='512' hash='32931f7728547dae' id='f65889d2'>
       <data-member access='public' layout-offset-in-bits='0'>
         <var-decl name='value' type-id='26a90f95' visibility='default'/>
       </data-member>
       <data-member access='public' layout-offset-in-bits='64'>
-        <var-decl name='info' type-id='8ce8c124' visibility='default'/>
+        <var-decl name='info' type-id='611a96c6' visibility='default'/>
       </data-member>
-      <data-member access='public' layout-offset-in-bits='640'>
+      <data-member access='public' layout-offset-in-bits='256'>
         <var-decl name='format' type-id='d43816a7' visibility='default'/>
       </data-member>
-      <data-member access='public' layout-offset-in-bits='672'>
+      <data-member access='public' layout-offset-in-bits='288'>
         <var-decl name='scale' type-id='c007d7c8' visibility='default'/>
       </data-member>
-      <data-member access='public' layout-offset-in-bits='704'>
+      <data-member access='public' layout-offset-in-bits='320'>
         <var-decl name='location' type-id='f819cfff' visibility='default'/>
+      </data-member>
+    </class-decl>
+    <class-decl name='asdf_timestamp' is-struct='yes' visibility='default' size-in-bits='192' hash='5408e8270a58c540' id='3c4f9db0'>
+      <data-member access='public' layout-offset-in-bits='0'>
+        <var-decl name='seconds' type-id='9da381c4' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='64'>
+        <var-decl name='nanoseconds' type-id='3ff5601b' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='96'>
+        <var-decl name='utc_offset' type-id='3ff5601b' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='128'>
+        <var-decl name='flags' type-id='8f92235e' visibility='default'/>
       </data-member>
     </class-decl>
     <class-decl name='asdf_tree_info' is-struct='yes' visibility='default' size-in-bits='192' hash='5ec5e14c4eb9940b' id='7d41cb15'>
@@ -961,49 +967,6 @@
         <var-decl name='prefix' type-id='80f4b756' visibility='default'/>
       </data-member>
     </class-decl>
-    <class-decl name='timespec' is-struct='yes' visibility='default' size-in-bits='128' hash='7451f9a3207df4f1' id='a9c79a1f'>
-      <data-member access='public' layout-offset-in-bits='0'>
-        <var-decl name='tv_sec' type-id='65eda9c0' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='64'>
-        <var-decl name='tv_nsec' type-id='03085adc' visibility='default'/>
-      </data-member>
-    </class-decl>
-    <class-decl name='tm' is-struct='yes' visibility='default' size-in-bits='448' hash='831fa813c3806379' id='dddf6ca2'>
-      <data-member access='public' layout-offset-in-bits='0'>
-        <var-decl name='tm_sec' type-id='95e97e5e' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='32'>
-        <var-decl name='tm_min' type-id='95e97e5e' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='64'>
-        <var-decl name='tm_hour' type-id='95e97e5e' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='96'>
-        <var-decl name='tm_mday' type-id='95e97e5e' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='128'>
-        <var-decl name='tm_mon' type-id='95e97e5e' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='160'>
-        <var-decl name='tm_year' type-id='95e97e5e' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='192'>
-        <var-decl name='tm_wday' type-id='95e97e5e' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='224'>
-        <var-decl name='tm_yday' type-id='95e97e5e' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='256'>
-        <var-decl name='tm_isdst' type-id='95e97e5e' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='320'>
-        <var-decl name='tm_gmtoff' type-id='95e97e5f' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='384'>
-        <var-decl name='tm_zone' type-id='80f4b756' visibility='default'/>
-      </data-member>
-    </class-decl>
     <class-decl name='__anonymous_struct__1' is-struct='yes' visibility='default' size-in-bits='576' is-anonymous='yes' hash='d990d192b60a92fb' id='e7f43f72'>
       <data-member access='public' layout-offset-in-bits='0'>
         <var-decl name='mode' type-id='5aa91282' visibility='default'/>
@@ -1024,10 +987,10 @@
         <var-decl name='_reserved' type-id='209ef23f' visibility='default'/>
       </data-member>
     </class-decl>
+    <typedef-decl name='__int32_t' type-id='95e97e5e' size-in-bits='32' hash='09d17c08f594edc7' id='33f57a65'/>
+    <typedef-decl name='__int64_t' type-id='95e97e5f' size-in-bits='64' hash='b119fe0931d2ee10' id='0c9942d2'/>
     <typedef-decl name='__int8_t' type-id='28577a57' size-in-bits='8' hash='3c595c3350588f18' id='2171a512'/>
     <typedef-decl name='__off_t' type-id='95e97e5f' size-in-bits='64' hash='b119fe0931d2ee10' id='79989e9c'/>
-    <typedef-decl name='__syscall_slong_t' type-id='95e97e5f' size-in-bits='64' hash='b119fe0931d2ee10' id='03085adc'/>
-    <typedef-decl name='__time_t' type-id='95e97e5f' size-in-bits='64' hash='b119fe0931d2ee10' id='65eda9c0'/>
     <typedef-decl name='__uint16_t' type-id='f0981eed' size-in-bits='16' hash='d7723bb93a30b11d' id='253c2d2a'/>
     <typedef-decl name='__uint32_t' type-id='f0981eec' size-in-bits='32' hash='e66b43f97c38e87a' id='62f1140c'/>
     <typedef-decl name='__uint64_t' type-id='f0981eeb' size-in-bits='64' hash='8fdc5eea2983a729' id='8910171f'/>
@@ -1057,14 +1020,16 @@
     <typedef-decl name='asdf_parser_tree_info_t' type-id='a4e6c70d' size-in-bits='320' id='db93011d'/>
     <typedef-decl name='asdf_software_t' type-id='75b4a55e' size-in-bits='256' id='d16e83d5'/>
     <typedef-decl name='asdf_time_format_t' type-id='33d4f123' size-in-bits='32' alignment-in-bits='32' hash='a4e07b5acc67583e' id='d43816a7'/>
-    <typedef-decl name='asdf_time_info_t' type-id='a56a92a1' size-in-bits='576' id='8ce8c124'/>
     <typedef-decl name='asdf_time_location_t' type-id='ef00b75a' size-in-bits='192' id='f819cfff'/>
     <typedef-decl name='asdf_time_scale_t' type-id='a15a0a4c' size-in-bits='32' alignment-in-bits='32' hash='aaaf9016f211b04b' id='c007d7c8'/>
-    <typedef-decl name='asdf_time_t' type-id='f65889d2' size-in-bits='896' id='cb759bb5'/>
+    <typedef-decl name='asdf_time_t' type-id='f65889d2' size-in-bits='512' id='cb759bb5'/>
+    <typedef-decl name='asdf_timestamp_t' type-id='3c4f9db0' size-in-bits='192' id='611a96c6'/>
     <typedef-decl name='asdf_tree_info_t' type-id='7d41cb15' size-in-bits='192' id='cc996a93'/>
     <typedef-decl name='asdf_version_t' type-id='8abfeee7' size-in-bits='256' id='66f21daa'/>
     <typedef-decl name='asdf_write_cleanup_t' type-id='03b99a6c' size-in-bits='192' id='bb42a22a'/>
     <typedef-decl name='asdf_yaml_tag_handle_t' type-id='4502a488' size-in-bits='128' id='03f62679'/>
+    <typedef-decl name='int32_t' type-id='33f57a65' size-in-bits='32' hash='09d17c08f594edc7' id='3ff5601b'/>
+    <typedef-decl name='int64_t' type-id='0c9942d2' size-in-bits='64' hash='b119fe0931d2ee10' id='9da381c4'/>
     <typedef-decl name='int8_t' type-id='2171a512' size-in-bits='8' hash='3c595c3350588f18' id='ee31ee44'/>
     <typedef-decl name='size_t' type-id='f0981eeb' size-in-bits='64' hash='8fdc5eea2983a729' id='b59d7dce'/>
     <typedef-decl name='uint16_t' type-id='253c2d2a' size-in-bits='16' hash='d7723bb93a30b11d' id='149c6638'/>
@@ -1125,8 +1090,8 @@
     <qualified-type-def type-id='d16e83d5' const='yes' hash='9472e4285ba08c91' id='7a096605'/>
     <pointer-type-def type-id='7a096605' size-in-bits='64' hash='53fe2e8bea4f337d' id='4bcbdbfd'/>
     <pointer-type-def type-id='4bcbdbfd' size-in-bits='64' hash='e06868c1bb2efcc1' id='28eb1375'/>
-    <qualified-type-def type-id='cb759bb5' const='yes' hash='e01eaeb4a85bf97e' id='551d25c5'/>
-    <pointer-type-def type-id='551d25c5' size-in-bits='64' hash='1a90d874e5e047fd' id='ebe2b73d'/>
+    <qualified-type-def type-id='cb759bb5' const='yes' hash='276712c53dc84510' id='551d25c5'/>
+    <pointer-type-def type-id='551d25c5' size-in-bits='64' hash='cf25fb786d29c1d8' id='ebe2b73d'/>
     <qualified-type-def type-id='66f21daa' const='yes' hash='1fc533a6bf7118bf' id='b4b8999a'/>
     <pointer-type-def type-id='b4b8999a' size-in-bits='64' hash='305d1d38886904eb' id='2e99f010'/>
     <qualified-type-def type-id='a84c031d' const='yes' hash='3e50fd33f9bb78d9' id='9b45d938'/>
@@ -1421,7 +1386,6 @@
         <var-decl name='style' type-id='346c3b50' visibility='default'/>
       </data-member>
     </class-decl>
-    <typedef-decl name='__int64_t' type-id='95e97e5f' size-in-bits='64' hash='b119fe0931d2ee10' id='0c9942d2'/>
     <typedef-decl name='asdf_block_info_t' type-id='0feb84b2' size-in-bits='896' id='3129e886'/>
     <typedef-decl name='asdf_extension_copy_t' type-id='fba9fbd3' size-in-bits='64' hash='fd7a63c0c6c822c4' id='1f399e3f'/>
     <typedef-decl name='asdf_extension_deinit_t' type-id='61359e15' size-in-bits='64' hash='fd7a63c0c6c822c4' id='e8deb8a3'/>
@@ -1439,7 +1403,6 @@
     <typedef-decl name='asdf_value_t' type-id='39adcf51' size-in-bits='576' id='91afc33f'/>
     <typedef-decl name='asdf_value_type_t' type-id='ec8c1c7e' size-in-bits='32' alignment-in-bits='32' hash='7cdc19c401726f4f' id='f0b0cc12'/>
     <typedef-decl name='asdf_yaml_node_style_t' type-id='b7c403b4' size-in-bits='32' alignment-in-bits='32' hash='70629796a4cca068' id='346c3b50'/>
-    <typedef-decl name='int64_t' type-id='0c9942d2' size-in-bits='64' hash='b119fe0931d2ee10' id='9da381c4'/>
     <typedef-decl name='off_t' type-id='79989e9c' size-in-bits='64' hash='b119fe0931d2ee10' id='ad707ada'/>
     <union-decl name='__anonymous_union__1' visibility='default' size-in-bits='64' is-anonymous='yes' hash='f4e295cd52fcf1a5#2' id='ac5ab596'>
       <data-member access='public'>
@@ -1907,14 +1870,12 @@
       </data-member>
     </class-decl>
     <typedef-decl name='__int16_t' type-id='95e97e60' size-in-bits='16' hash='6c2352eccdcd3eea' id='03896e23'/>
-    <typedef-decl name='__int32_t' type-id='95e97e5e' size-in-bits='32' hash='09d17c08f594edc7' id='33f57a65'/>
     <typedef-decl name='asdf_block_t' type-id='aa1fa131' size-in-bits='1344' id='74afb98b'/>
     <typedef-decl name='asdf_ndarray_err_t' type-id='639b8a01' size-in-bits='32' alignment-in-bits='32' hash='0a57be00fb1f2aa6' id='16d29625'/>
     <typedef-decl name='asdf_ndarray_internal_t' type-id='1840276e' size-in-bits='320' id='783a0241'/>
     <typedef-decl name='asdf_ndarray_t' type-id='c786e80b' size-in-bits='896' id='ea9dd45d'/>
     <typedef-decl name='asdf_sequence_t' type-id='86a5d7fd' size-in-bits='576' id='c217721d'/>
     <typedef-decl name='int16_t' type-id='03896e23' size-in-bits='16' hash='6c2352eccdcd3eea' id='23bd8cb5'/>
-    <typedef-decl name='int32_t' type-id='33f57a65' size-in-bits='32' hash='09d17c08f594edc7' id='3ff5601b'/>
     <pointer-type-def type-id='16d29625' size-in-bits='64' hash='4f7470a8bea1e722' id='b1f0ec4e'/>
     <pointer-type-def type-id='783a0241' size-in-bits='64' hash='b817563f671bd97b' id='826d9784'/>
     <pointer-type-def type-id='ea9dd45d' size-in-bits='64' hash='b6e49c568cae5e3c' id='6647fb8e'/>
@@ -2340,22 +2301,7 @@
     </function-decl>
   </abi-instr>
   <abi-instr address-size='64' path='src/file.c' language='LANG_C11'>
-    <class-decl name='asdf_timestamp' is-struct='yes' visibility='default' size-in-bits='192' hash='5408e8270a58c540' id='3c4f9db0'>
-      <data-member access='public' layout-offset-in-bits='0'>
-        <var-decl name='seconds' type-id='9da381c4' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='64'>
-        <var-decl name='nanoseconds' type-id='3ff5601b' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='96'>
-        <var-decl name='utc_offset' type-id='3ff5601b' visibility='default'/>
-      </data-member>
-      <data-member access='public' layout-offset-in-bits='128'>
-        <var-decl name='flags' type-id='8f92235e' visibility='default'/>
-      </data-member>
-    </class-decl>
     <typedef-decl name='asdf_depth_t' type-id='9da381c4' size-in-bits='64' hash='b119fe0931d2ee10' id='ef85e943'/>
-    <typedef-decl name='asdf_timestamp_t' type-id='3c4f9db0' size-in-bits='192' id='611a96c6'/>
     <typedef-decl name='asdf_value_pred_t' type-id='eef06faa' size-in-bits='64' hash='fd7a63c0c6c822c4' id='55806fb9'/>
     <pointer-type-def type-id='241167d5' size-in-bits='64' hash='661a254854423263' id='c666b66d'/>
     <pointer-type-def type-id='2f407acc' size-in-bits='64' hash='16e492289e8fb1ce' id='48817812'/>
@@ -2887,7 +2833,7 @@
   <abi-instr address-size='64' path='src/time/time.c' language='LANG_C11'>
     <pointer-type-def type-id='cb759bb5' size-in-bits='64' hash='760ac3e6f2bcff15' id='e082ee30'/>
     <pointer-type-def type-id='e082ee30' size-in-bits='64' hash='760eded2f66778f2' id='881cd2ee'/>
-    <pointer-type-def type-id='ebe2b73d' size-in-bits='64' hash='dcef016069089c1f' id='6ce63935'/>
+    <pointer-type-def type-id='ebe2b73d' size-in-bits='64' hash='f8649c6fb90a9946' id='6ce63935'/>
     <function-decl name='asdf_time_parse' mangled-name='asdf_time_parse' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_parse' hash='c745a849cd3cf729'>
       <parameter type-id='e082ee30' name='time'/>
       <return type-id='95e97e5e'/>
@@ -2896,12 +2842,12 @@
       <parameter type-id='d43816a7' name='format'/>
       <return type-id='80f4b756'/>
     </function-decl>
-    <function-decl name='asdf_time_copy' mangled-name='asdf_time_copy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_copy' hash='c4e5ad7b0d26845f'>
+    <function-decl name='asdf_time_copy' mangled-name='asdf_time_copy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_copy' hash='331b79a3fdebb217'>
       <parameter type-id='b14ada4d' name='file'/>
       <parameter type-id='ebe2b73d' name='src'/>
       <return type-id='e082ee30'/>
     </function-decl>
-    <function-decl name='asdf_time_array_copy' mangled-name='asdf_time_array_copy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_array_copy' hash='057fa2fbfc396103'>
+    <function-decl name='asdf_time_array_copy' mangled-name='asdf_time_array_copy' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_array_copy' hash='cc8e0d7e02155624'>
       <parameter type-id='b14ada4d' name='file'/>
       <parameter type-id='6ce63935' name='src'/>
       <return type-id='881cd2ee'/>
@@ -2912,7 +2858,7 @@
       <parameter type-id='881cd2ee' name='out'/>
       <return type-id='88078e53'/>
     </function-decl>
-    <function-decl name='asdf_set_time' mangled-name='asdf_set_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_set_time' hash='16fc928f9394159a'>
+    <function-decl name='asdf_set_time' mangled-name='asdf_set_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_set_time' hash='399faa7bba86eda7'>
       <parameter type-id='b14ada4d' name='file'/>
       <parameter type-id='80f4b756' name='path'/>
       <parameter type-id='ebe2b73d' name='obj'/>
@@ -2923,7 +2869,7 @@
       <parameter type-id='881cd2ee' name='out'/>
       <return type-id='88078e53'/>
     </function-decl>
-    <function-decl name='asdf_value_of_time' mangled-name='asdf_value_of_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_of_time' hash='a30ee00daa58f0ee'>
+    <function-decl name='asdf_value_of_time' mangled-name='asdf_value_of_time' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_value_of_time' hash='f319cb153a1df93c'>
       <parameter type-id='b14ada4d' name='file'/>
       <parameter type-id='ebe2b73d' name='obj'/>
       <return type-id='4c28b278'/>
@@ -2933,7 +2879,7 @@
       <parameter type-id='80f4b756' name='path'/>
       <return type-id='c894953d'/>
     </function-decl>
-    <function-decl name='asdf_time_copy_into' mangled-name='asdf_time_copy_into' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_copy_into' hash='a8ab7bafefe0edb7'>
+    <function-decl name='asdf_time_copy_into' mangled-name='asdf_time_copy_into' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='asdf_time_copy_into' hash='726751d3d33be190'>
       <parameter type-id='b14ada4d' name='file'/>
       <parameter type-id='ebe2b73d' name='src'/>
       <parameter type-id='e082ee30' name='dst'/>
@@ -2991,6 +2937,51 @@
         <var-decl name='index' type-id='95e97e5e' visibility='default'/>
       </data-member>
     </class-decl>
+    <class-decl name='timespec' is-struct='yes' visibility='default' size-in-bits='128' hash='7451f9a3207df4f1' id='a9c79a1f'>
+      <data-member access='public' layout-offset-in-bits='0'>
+        <var-decl name='tv_sec' type-id='65eda9c0' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='64'>
+        <var-decl name='tv_nsec' type-id='03085adc' visibility='default'/>
+      </data-member>
+    </class-decl>
+    <class-decl name='tm' is-struct='yes' visibility='default' size-in-bits='448' hash='831fa813c3806379' id='dddf6ca2'>
+      <data-member access='public' layout-offset-in-bits='0'>
+        <var-decl name='tm_sec' type-id='95e97e5e' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='32'>
+        <var-decl name='tm_min' type-id='95e97e5e' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='64'>
+        <var-decl name='tm_hour' type-id='95e97e5e' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='96'>
+        <var-decl name='tm_mday' type-id='95e97e5e' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='128'>
+        <var-decl name='tm_mon' type-id='95e97e5e' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='160'>
+        <var-decl name='tm_year' type-id='95e97e5e' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='192'>
+        <var-decl name='tm_wday' type-id='95e97e5e' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='224'>
+        <var-decl name='tm_yday' type-id='95e97e5e' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='256'>
+        <var-decl name='tm_isdst' type-id='95e97e5e' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='320'>
+        <var-decl name='tm_gmtoff' type-id='95e97e5f' visibility='default'/>
+      </data-member>
+      <data-member access='public' layout-offset-in-bits='384'>
+        <var-decl name='tm_zone' type-id='80f4b756' visibility='default'/>
+      </data-member>
+    </class-decl>
+    <typedef-decl name='__syscall_slong_t' type-id='95e97e5f' size-in-bits='64' hash='b119fe0931d2ee10' id='03085adc'/>
+    <typedef-decl name='__time_t' type-id='95e97e5f' size-in-bits='64' hash='b119fe0931d2ee10' id='65eda9c0'/>
     <typedef-decl name='asdf_container_iter_t' type-id='86b8634d' size-in-bits='192' id='4d433ebe'/>
     <typedef-decl name='asdf_find_iter_t' type-id='031f26e1' size-in-bits='64' id='a42f9c70'/>
     <typedef-decl name='asdf_mapping_iter_t' type-id='b392b722' size-in-bits='128' id='7738f409'/>

@@ -53,6 +53,12 @@ AC_INIT(
 #   - 2:0:2 (0.4.0):  Added YAML timestamp support: asdf_timestamp_t, the
 #                     ASDF_VALUE_TIMESTAMP value type, and related functions.
 #
+#                     asdf_time_t's info is now an asdf_timestamp_t, and
+#                     asdf_time_info_t was removed, changing the size and
+#                     layout of asdf_time_t.  As in 0.3.0, age was
+#                     deliberately NOT reset, knowingly breaking binaries
+#                     built against 0.3.x that use asdf_time_t.
+#
 LIBASDF_VERSION_INFO=2:0:2
 AC_SUBST([LIBASDF_VERSION_INFO])
 

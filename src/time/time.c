@@ -159,20 +159,9 @@ ASDF_DESTRUCTOR static void drop_time_auto_regexes(void) {
 #define TAI_SECONDS_EPOCH (-378691200LL) /* 1958-01-01 00:00:00 TAI */
 #define UTIME_EPOCH 283996800LL          /* 1979-01-01 00:00:00 UTC */
 
-/*
- * Set the derived info of a time from a Unix time
- *
- * Returns -1 if the time does not fit in a ``time_t`` (or ``struct tm``).
- */
-static int asdf_time_set_info(asdf_time_t *time, int64_t seconds, long nanoseconds) {
-    struct tm tm = {0};
-
-    if ((int64_t)(time_t)seconds != seconds || !asdf_time_tm_from_seconds(seconds, &tm))
-        return -1;
-
-    time->info.tm = tm;
-    time->info.ts.tv_sec = (time_t)seconds;
-    time->info.ts.tv_nsec = nanoseconds;
+/* Set the derived info of a time from a Unix time */
+static int asdf_time_set_timestamp(asdf_time_t *time, int64_t seconds, int32_t nanoseconds) {
+    time->timestamp = (asdf_timestamp_t){.seconds = seconds, .nanoseconds = nanoseconds};
     return 0;
 }
 
@@ -209,7 +198,14 @@ static int asdf_time_parse_string(asdf_time_t *time) {
     if (!parsed)
         return -1;
 
-    return asdf_time_set_info(time, asdf_time_fields_seconds(&fields), fields.nanoseconds);
+    asdf_time_set_timestamp(time, asdf_time_fields_seconds(&fields), fields.nanoseconds);
+
+    /* Also keep how the value was written, so far as a timestamp can; the
+     * absence of a time zone still means the time's scale, though, not an
+     * unknown one */
+    time->timestamp.utc_offset = fields.utc_offset;
+    time->timestamp.flags = fields.flags & ASDF_TIMESTAMP_DATE_ONLY;
+    return 0;
 }
 
 
@@ -243,10 +239,10 @@ static int asdf_time_parse_unix(asdf_time_t *time) {
             /* The fraction is of the magnitude, so for a negative time it
              * counts back from the whole seconds */
             if (nsec > 0 && *str == '-')
-                return asdf_time_set_info(
+                return asdf_time_set_timestamp(
                     time, (int64_t)whole - 1, ASDF_NANOSECONDS_PER_SECOND - nsec);
 
-            return asdf_time_set_info(time, whole, nsec);
+            return asdf_time_set_timestamp(time, whole, nsec);
         }
     }
 
@@ -255,7 +251,7 @@ static int asdf_time_parse_unix(asdf_time_t *time) {
     if (rest == str || *rest != '\0' || !asdf_time_split_seconds(value, &seconds, &nsec))
         return -1;
 
-    return asdf_time_set_info(time, seconds, nsec);
+    return asdf_time_set_timestamp(time, seconds, nsec);
 }
 
 
@@ -263,14 +259,14 @@ static int asdf_time_parse_unix(asdf_time_t *time) {
  * Set the derived info of a time from a (fractional) number of days since the
  * Unix epoch
  */
-static int asdf_time_set_info_days(asdf_time_t *time, double days) {
+static int asdf_time_set_timestamp_days(asdf_time_t *time, double days) {
     int64_t seconds = 0;
     int32_t nsec = 0;
 
     if (!asdf_time_days_to_seconds(days, &seconds, &nsec))
         return -1;
 
-    return asdf_time_set_info(time, seconds, nsec);
+    return asdf_time_set_timestamp(time, seconds, nsec);
 }
 
 
@@ -278,7 +274,7 @@ static int asdf_time_parse_jd(asdf_time_t *time) {
     if (UNLIKELY(!time))
         return -1;
 
-    return asdf_time_set_info_days(time, strtod(time->value, NULL) - JD_UNIX_EPOCH);
+    return asdf_time_set_timestamp_days(time, strtod(time->value, NULL) - JD_UNIX_EPOCH);
 }
 
 
@@ -286,7 +282,7 @@ static int asdf_time_parse_plot_date(asdf_time_t *time) {
     if (UNLIKELY(!time))
         return -1;
 
-    return asdf_time_set_info_days(
+    return asdf_time_set_timestamp_days(
         time, strtod(time->value, NULL) + (JD_PLOT_DATE_EPOCH - JD_UNIX_EPOCH));
 }
 
@@ -304,7 +300,7 @@ static int asdf_time_parse_epoch_seconds(asdf_time_t *time, int64_t epoch) {
     if (!asdf_time_split_seconds(strtod(time->value, NULL), &seconds, &nsec))
         return -1;
 
-    return asdf_time_set_info(time, epoch + seconds, nsec);
+    return asdf_time_set_timestamp(time, epoch + seconds, nsec);
 }
 
 
@@ -312,7 +308,7 @@ static int asdf_time_parse_mjd(asdf_time_t *time) {
     if (UNLIKELY(!time))
         return -1;
 
-    return asdf_time_set_info_days(
+    return asdf_time_set_timestamp_days(
         time, strtod(time->value, NULL) - (JD_UNIX_EPOCH - JD_MJD_EPOCH));
 }
 
@@ -326,7 +322,7 @@ static int asdf_time_parse_byear(asdf_time_t *time) {
     if (s && (*s == 'B' || *s == 'b'))
         s++; /* strip optional B prefix from bare-scalar Besselian epoch notation */
 
-    return asdf_time_set_info_days(time, asdf_time_byear_to_days(strtod(s, NULL)));
+    return asdf_time_set_timestamp_days(time, asdf_time_byear_to_days(strtod(s, NULL)));
 }
 
 
@@ -339,7 +335,7 @@ static int asdf_time_parse_jyear(asdf_time_t *time) {
     if (s && (*s == 'J' || *s == 'j'))
         s++; /* strip optional J prefix from bare-scalar Julian epoch notation */
 
-    return asdf_time_set_info_days(time, asdf_time_jyear_to_days(strtod(s, NULL)));
+    return asdf_time_set_timestamp_days(time, asdf_time_jyear_to_days(strtod(s, NULL)));
 }
 
 
@@ -367,7 +363,7 @@ static int asdf_time_parse_decimalyear(asdf_time_t *time) {
             (decimalyear - year) * days_in_year * ASDF_SECONDS_PER_DAY, &seconds, &nsec))
         return -1;
 
-    return asdf_time_set_info(time, asdf_time_seconds_from_tm(&year_start) + seconds, nsec);
+    return asdf_time_set_timestamp(time, asdf_time_seconds_from_tm(&year_start) + seconds, nsec);
 }
 
 
@@ -688,14 +684,14 @@ static void validate_datetime_ranges(asdf_file_t *file, int pat_idx, const char 
  * Used to serialize the numeric "other" formats (e.g. plot_date) whose value
  * cannot be written verbatim under any of standard ASDF formats.  Returns 0
  * on success, -1 on failure. */
-static int asdf_time_format_isot(const asdf_time_info_t *info, char *buf, size_t buflen) {
-    asdf_time_fields_t fields = {
-        .tm = info->tm,
-        .nanoseconds = (int32_t)info->ts.tv_nsec,
+static int asdf_time_format_isot(const asdf_timestamp_t *info, char *buf, size_t buflen) {
+    asdf_timestamp_t utc = {
+        .seconds = info->seconds,
+        .nanoseconds = info->nanoseconds,
         .flags = ASDF_TIMESTAMP_NO_TZ,
     };
 
-    return asdf_time_format_iso(buf, buflen, &fields, ASDF_TIME_ISO_SEP_T) ? 0 : -1;
+    return asdf_time_format_timestamp(buf, buflen, &utc) ? 0 : -1;
 }
 
 
@@ -746,7 +742,7 @@ static asdf_value_t *asdf_time_serialize(
     if (asdf_time_value_needs_reformat(eff) && !asdf_time_value_is_datetime_string(t->value)) {
         asdf_time_t tmp = *t;
         if (asdf_time_parse(&tmp) != 0 ||
-            asdf_time_format_isot(&tmp.info, value_buf, sizeof(value_buf)) != 0) {
+            asdf_time_format_isot(&tmp.timestamp, value_buf, sizeof(value_buf)) != 0) {
             ASDF_LOG(
                 file,
                 ASDF_LOG_WARN,

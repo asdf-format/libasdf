@@ -181,8 +181,8 @@ MU_TEST(history_entry) {
     assert_not_null(entry);
     assert_string_equal(entry->description, "test file containing integers from 0 to 255 in the "
                         "block data, for simple tests against known data");
-    assert_int(entry->time->info.ts.tv_sec, ==, 1753271775);
-    assert_int(entry->time->info.ts.tv_nsec, ==, 0);
+    assert_int(entry->time->timestamp.seconds, ==, 1753271775);
+    assert_int(entry->time->timestamp.nanoseconds, ==, 0);
     // TODO: Oops, current test case does not include software used to write the history entry
     // A little strange that Python asdf excludes it...maybe no one cares because it's the only
     // code writing asdf history entries?  Need more test cases...
