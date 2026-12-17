@@ -31,6 +31,9 @@ t_iso_bare: !time/time-1.4.0 '2025-10-14T13:26:41.0000'
 t_jyear_bare: !time/time-1.4.0 'J2025.78707178'
 t_yday_bare: !time/time-1.4.0 '2025:287:13:26:41.0000'
 t_yday_map_no_format: !time/time-1.4.0 {value: '2025:287:13:26:41.0000'}
+# unquoted ISO values that also resolve as YAML timestamps
+t_iso_bare_unquoted: !time/time-1.4.0 2025-10-14T13:26:41.0000
+t_iso_map_unquoted: !time/time-1.4.0 {value: 2025-10-14 13:26:41.0000}
 t_jyear: !time/time-1.4.0 {format: jyear, value: 'J2025.78707178'}
 t_jyear_num: !time/time-1.4.0 {format: jyear, value: 1948.78707178}
 t_decimalyear: !time/time-1.4.0 {format: decimalyear, value: 2025.5}
@@ -57,4 +60,24 @@ t_fits_long: !time/time-1.4.0 {format: fits, value: '+12025-10-14T13:26:41.0000'
 t_plot_date_num: !time/time-1.4.0 {format: plot_date, value: 739538.560197}
 t_ymdhms_liberal: !time/time-1.4.0 {format: ymdhms, value: '2025-10-14T13:26:41.0000'}
 t_jyear_str_bad: !time/time-1.4.0 {format: jyear_str, value: 2025.78707178}
+# Parsing edge cases for the derived info fields
+t_iso_date_only: !time/time-1.4.0 {format: iso, value: '2025-10-14'}
+t_iso_no_seconds: !time/time-1.4.0 {format: iso, value: '2025-10-14 13:26'}
+t_iso_nanoseconds: !time/time-1.4.0 {format: iso, value: '2025-10-14 13:26:41.123456789'}
+t_iso_pre_epoch: !time/time-1.4.0 {format: iso, value: '1969-12-31T23:59:59'}
+t_iso_pre_epoch_frac: !time/time-1.4.0 {format: iso, value: '1969-12-31T23:59:59.5'}
+t_iso_utc_offset: !time/time-1.4.0 {format: iso, value: '2025-10-14T13:26:41-05:00'}
+t_iso_utc_offset_minutes: !time/time-1.4.0 {format: iso, value: '2025-10-14T13:26:41.25+05:30'}
+t_iso_leap_second: !time/time-1.4.0 {format: iso, value: '2016-12-31T23:59:60'}
+t_yday_date_only: !time/time-1.4.0 {format: yday, value: '2025:287'}
+t_yday_leap_year: !time/time-1.4.0 {format: yday, value: '2024:366:23:59:59.75'}
+t_fits_date_only: !time/time-1.4.0 {format: fits, value: '2025-10-14'}
+t_fits_negative_year: !time/time-1.4.0 {format: fits, value: '-00001-03-01T00:00:00'}
+t_unix_int: !time/time-1.4.0 {format: unix, value: 1760462801}
+t_unix_frac: !time/time-1.4.0 {format: unix, value: 1760462801.25}
+t_unix_negative: !time/time-1.4.0 {format: unix, value: -1.5}
+t_unix_exponent: !time/time-1.4.0 {format: unix, value: 1.7604628015e+09}
+t_jd_january: !time/time-1.4.0 {format: jd, value: 2460691.0}
+t_mjd_leap_day: !time/time-1.4.0 {format: mjd, value: 60369.0}
+t_jd_pre_gregorian: !time/time-1.4.0 {format: jd, value: 2269074.5}
 ...

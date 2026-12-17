@@ -26,6 +26,7 @@ src_files = \
     src/parser.c \
     src/stream.c \
     src/time/time.c \
+    src/time/util.c \
     src/util.c \
     src/value.c \
     src/value_util.c \
@@ -60,6 +61,7 @@ src_headers = \
     src/parser.h \
     src/stream.h \
     src/stream_intern.h \
+    src/time/util.h \
     src/types/asdf_block_index.h \
     src/types/asdf_block_info_vec.h \
     src/types/asdf_common_tag_map.h \

@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <time.h>
 
 #include <asdf/util.h>
 #include <asdf/yaml.h>
@@ -111,7 +112,22 @@ typedef enum {
      * Recognized if the value has a tag associated with a registered
      * extension.
      */
-    ASDF_VALUE_EXTENSION
+    ASDF_VALUE_EXTENSION,
+
+    /**
+     * A YAML timestamp (``tag:yaml.org,2002:timestamp``)
+     *
+     * Values have this type if they are explicitly tagged ``!!timestamp``, or
+     * are unquoted scalars in one of the forms given by the `YAML timestamp`_
+     * type, e.g. ``2001-12-14``, ``2001-12-14T21:59:43.10Z``, or
+     * ``2001-12-14 21:59:43.10 -5``.  See `asdf_timestamp_t`.
+     *
+     * Timestamps can also be read as strings with ``asdf_value_as_string``,
+     * which returns their text as written without conversion.
+     *
+     * .. _YAML timestamp: https://yaml.org/type/timestamp.html
+     */
+    ASDF_VALUE_TIMESTAMP
 } asdf_value_type_t;
 
 
@@ -543,6 +559,12 @@ asdf_mapping_set_float(asdf_mapping_t *mapping, const char *key, float val);
 ASDF_EXPORT asdf_value_err_t
 asdf_mapping_set_double(asdf_mapping_t *mapping, const char *key, double val);
 
+// Forward-declaration
+typedef struct asdf_timestamp_t asdf_timestamp_t;
+
+ASDF_EXPORT asdf_value_err_t
+asdf_mapping_set_timestamp(asdf_mapping_t *mapping, const char *key, const asdf_timestamp_t *val);
+
 ASDF_EXPORT asdf_value_err_t
 asdf_mapping_set_mapping(asdf_mapping_t *mapping, const char *key, asdf_mapping_t *value);
 
@@ -751,6 +773,9 @@ ASDF_EXPORT asdf_value_err_t asdf_sequence_append_uint64(asdf_sequence_t *sequen
 
 ASDF_EXPORT asdf_value_err_t asdf_sequence_append_float(asdf_sequence_t *sequence, float val);
 ASDF_EXPORT asdf_value_err_t asdf_sequence_append_double(asdf_sequence_t *sequence, double val);
+
+ASDF_EXPORT asdf_value_err_t
+asdf_sequence_append_timestamp(asdf_sequence_t *sequence, const asdf_timestamp_t *val);
 
 ASDF_EXPORT asdf_value_err_t
 asdf_sequence_append_mapping(asdf_sequence_t *sequence, asdf_mapping_t *value);
@@ -1039,7 +1064,8 @@ asdf_value_as_type(asdf_value_t *value, asdf_value_type_t type, void *out);
 /**
  * The functions below are the `asdf_value_t`-level scalar accessors, and come
  * in three families for each scalar type (``string``, ``scalar``, ``bool``,
- * ``null``, the sized integer types, ``float``, and ``double``):
+ * ``null``, the sized integer types, ``float``, ``double``, and
+ * ``timestamp``):
  *
  * * ``asdf_value_is_<type>`` -- return ``true`` if the value is of that type
  *   (following the `YAML Core Schema`_ interpretation; see :ref:`values`).
@@ -1119,6 +1145,45 @@ ASDF_EXPORT asdf_value_t *asdf_value_of_float(asdf_file_t *file, float value);
 ASDF_EXPORT bool asdf_value_is_double(asdf_value_t *value);
 ASDF_EXPORT asdf_value_err_t asdf_value_as_double(asdf_value_t *value, double *out);
 ASDF_EXPORT asdf_value_t *asdf_value_of_double(asdf_file_t *file, double value);
+
+/**
+ * Return ``true`` if the value is a YAML timestamp; see `ASDF_VALUE_TIMESTAMP`
+ *
+ * :param value: The `asdf_value_t *` handle
+ * :return: ``true`` if the value is a timestamp
+ */
+ASDF_EXPORT bool asdf_value_is_timestamp(asdf_value_t *value);
+
+/**
+ * Read a YAML timestamp value into an `asdf_timestamp_t`
+ *
+ * Only YAML timestamps are read; a ``time/time`` value (`asdf_time_t`) is
+ * not.
+ *
+ * :param value: The `asdf_value_t *` handle
+ * :param out: Caller-provided `asdf_timestamp_t` to fill in
+ * :return: `ASDF_VALUE_OK` on success, `ASDF_VALUE_ERR_TYPE_MISMATCH` if the
+ *   value is not a timestamp, or `ASDF_VALUE_ERR_PARSE_FAILURE` if it is
+ *   explicitly tagged ``!!timestamp`` but is not a valid timestamp
+ */
+ASDF_EXPORT asdf_value_err_t asdf_value_as_timestamp(asdf_value_t *value, asdf_timestamp_t *out);
+
+/**
+ * Create a new YAML timestamp value
+ *
+ * The timestamp is written as ``YYYY-MM-DDTHH:MM:SS``, followed by
+ * fractional seconds (in the fewest digits needed, if ``nanoseconds`` is
+ * non-zero) and then ``Z`` for UTC or the ``+HH:MM`` / ``-HH:MM`` UTC offset,
+ * e.g. ``2001-12-14T21:59:43.1-05:00``.  This can be changed with the
+ * `asdf_timestamp_flag_t` flags.
+ *
+ * :param file: The `asdf_file_t *` that will own the value
+ * :param value: The timestamp to write
+ * :return: A new `asdf_value_t *`, or ``NULL`` if ``value`` is invalid (e.g.
+ *   its ``nanoseconds`` or ``utc_offset`` is out of range, or its year is
+ *   outside 0 to 9999) or on memory allocation failure
+ */
+ASDF_EXPORT asdf_value_t *asdf_value_of_timestamp(asdf_file_t *file, const asdf_timestamp_t *value);
 
 /**
  * .. _value-traversal:
@@ -1310,6 +1375,173 @@ ASDF_EXPORT bool asdf_value_find_iter_next(asdf_find_iter_t **iter);
  * :param iter: The `asdf_find_iter_t *` to destroy
  */
 ASDF_EXPORT void asdf_find_iter_destroy(asdf_find_iter_t *iter);
+
+
+/**
+ * .. _value-timestamps:
+ *
+ * Timestamps
+ * ----------
+ *
+ * Helpers for creating and converting `asdf_timestamp_t` values.  Timestamps
+ * are read and written like other scalars, with `asdf_value_as_timestamp` /
+ * `asdf_value_of_timestamp` and the file-level `asdf_get_timestamp` /
+ * `asdf_set_timestamp`.
+ *
+ * For example, to write the local time 2026-12-15 14:30:00 in UTC+02:00::
+ *
+ *   struct tm wall = {
+ *       .tm_year = 2025 - 1900, .tm_mon = 12 - 1, .tm_mday = 15,
+ *       .tm_hour = 14, .tm_min = 30,
+ *   };
+ *   asdf_timestamp_t ts;
+ *
+ *   if (asdf_timestamp_from_tm(&ts, &wall, 0, ASDF_UTC_OFFSET(2)) == 0)
+ *       asdf_set_timestamp(file, "observed", &ts);
+ *
+ * which writes ``observed: 2025-06-01T14:30:00+02:00``.
+ *
+ * Time zones are given only as fixed UTC offsets; there is no support for
+ * named time zones or daylight saving time rules.
+ */
+
+/**
+ * Flags for `asdf_timestamp_t` describing how a timestamp scalar is
+ * formatted
+ *
+ * The existing flags only affect the textual form of the timestamp, not the
+ * time instant it represents.  This can be ignored by most users unless they
+ * have particular timestamp-formatting requirements; it does, however, allow
+ * timestamps to be round-tripped without loss.
+ */
+typedef enum {
+    /**
+     * The timestamp is a date only, e.g. ``2002-12-14``, which YAML defines
+     * as midnight UTC on that date.  The time of day and UTC offset are not
+     * written.
+     */
+    ASDF_TIMESTAMP_DATE_ONLY = 1 << 0,
+    /**
+     * No UTC offset is written (YAML then defines the time to be in UTC).
+     * When not set a ``Z`` or ``+HH:MM`` / ``-HH:MM`` offset is written.
+     */
+    ASDF_TIMESTAMP_NO_TZ = 1 << 1,
+} asdf_timestamp_flag_t;
+
+
+/**
+ * A YAML timestamp: a calendar date and time of day, with optional
+ * fractional seconds and UTC offset
+ *
+ * This is the C representation of values of type `ASDF_VALUE_TIMESTAMP`.  It
+ * is a plain struct, owned by the caller; reading a timestamp fills one in
+ * (`asdf_value_as_timestamp`) and writing one takes a pointer to it
+ * (`asdf_value_of_timestamp`).
+ *
+ * The instant is always stored relative to UTC, in ``seconds`` and
+ * ``nanoseconds``.  The ``utc_offset`` and ``flags`` only record how the
+ * timestamp was written, so that it can be written again the same way.  For
+ * example ``2001-12-14T21:59:43.10-05:00`` has the same ``seconds`` and
+ * ``nanoseconds`` as ``2001-12-15T02:59:43.1Z``, and ``utc_offset`` of
+ * ``-18000``.
+ *
+ * A zero-initialized `asdf_timestamp_t` is 1970-01-01T00:00:00Z.  To build a
+ * timestamp from a local date and time, rather than from a UTC time, use
+ * `asdf_timestamp_from_tm`.
+ *
+ * Leap seconds are not counted, as in POSIX time; a time of ``23:59:60`` is
+ * read as the first second of the next day.
+ */
+typedef struct asdf_timestamp_t {
+    /** Seconds since 1970-01-01T00:00:00Z, not counting leap seconds */
+    int64_t seconds;
+    /** Nanoseconds past ``seconds``, from 0 to 999999999 */
+    int32_t nanoseconds;
+    /**
+     * UTC offset of the timestamp as written, in seconds east of UTC (e.g.
+     * ``-18000`` for ``-05:00``); must be a whole number of minutes.  See
+     * `ASDF_UTC_OFFSET`.
+     */
+    int32_t utc_offset;
+    /** Bitwise OR of `asdf_timestamp_flag_t` values */
+    uint32_t flags;
+} asdf_timestamp_t;
+
+
+/**
+ * Return a UTC offset in seconds, as used by `asdf_timestamp_t`, from hours
+ * and minutes
+ *
+ * The minutes take the sign of the hours, so ``ASDF_UTC_OFFSET(-3, 30)`` is
+ * the offset ``-03:30``.  For offsets less than an hour west of UTC pass a
+ * negative number of minutes, e.g. ``ASDF_UTC_OFFSET(0, -30)``.
+ */
+#define ASDF_UTC_OFFSET(hours, minutes) \
+    ((int32_t)(((hours) * 3600) + (((hours) < 0 ? -1 : 1) * (minutes) * 60)))
+
+
+/**
+ * Fill in a timestamp from a decomposed date/time at a given UTC offset
+ *
+ * ``wall`` is the local date and time ("wall clock" time) at ``utc_offset``;
+ * it is converted to UTC in the internal representation, and ``utc_offset`` is
+ * recorded so the timestamp is written with the same local time.  Only the
+ * ``tm_year``, ``tm_mon``, ``tm_mday``, ``tm_hour``, ``tm_min`` and
+ * ``tm_sec`` fields of ``wall`` are used.  As with `mktime`, out-of-range
+ * field values are normalized (e.g. ``tm_mday = 32`` in January is
+ * February 1).  ``out->flags`` is set to ``0``.
+ *
+ * :param out: The timestamp to fill in
+ * :param wall: The local date and time
+ * :param nanoseconds: Fractional seconds, from 0 to 999999999
+ * :param utc_offset: The UTC offset of ``wall`` in seconds east of UTC (see
+ *   `ASDF_UTC_OFFSET`), less than 24 hours and a whole number of minutes; use
+ *   ``0`` if ``wall`` is already in UTC
+ * :return: ``0`` on success, or ``-1`` if an argument is out of range
+ */
+ASDF_EXPORT int asdf_timestamp_from_tm(
+    asdf_timestamp_t *out, const struct tm *wall, int32_t nanoseconds, int32_t utc_offset);
+
+/**
+ * Convert a timestamp to a broken-down date and time
+ *
+ * :param timestamp: The timestamp to convert
+ * :param out: The `struct tm` to fill in; ``tm_isdst`` is always ``0``
+ * :param local: If ``true``, ``out`` is the local time at the timestamp's
+ *   ``utc_offset``; otherwise it is UTC
+ * :return: ``0`` on success, or ``-1`` if the year does not fit in
+ *   ``tm_year``
+ */
+ASDF_EXPORT int asdf_timestamp_to_tm(const asdf_timestamp_t *timestamp, struct tm *out, bool local);
+
+/**
+ * Fill in a timestamp from a `struct timespec`, e.g. from `timespec_get`
+ *
+ * ``out`` is UTC (``utc_offset`` and ``flags`` are ``0``).
+ *
+ * :param out: The timestamp to fill in
+ * :param spec: The time since 1970-01-01T00:00:00Z
+ * :return: ``0`` on success, or ``-1`` if ``spec->tv_nsec`` is out of range
+ */
+ASDF_EXPORT int asdf_timestamp_from_timespec(asdf_timestamp_t *out, const struct timespec *spec);
+
+/**
+ * Convert a timestamp to a `struct timespec`
+ *
+ * :param timestamp: The timestamp to convert
+ * :param out: The `struct timespec` to fill in
+ * :return: ``0`` on success, or ``-1`` if the time does not fit in a
+ *   ``time_t``
+ */
+ASDF_EXPORT int asdf_timestamp_to_timespec(const asdf_timestamp_t *timestamp, struct timespec *out);
+
+/**
+ * Fill in a timestamp with the current system time, in UTC
+ *
+ * :param out: The timestamp to fill in
+ * :return: ``0`` on success, or ``-1`` if the system time is not available
+ */
+ASDF_EXPORT int asdf_timestamp_now(asdf_timestamp_t *out);
 
 ASDF_END_DECLS
 

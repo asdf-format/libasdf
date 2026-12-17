@@ -1,0 +1,9 @@
+The derived ``info`` field of `asdf_time_t` is now an `asdf_timestamp_t`, and
+``asdf_time_info_t`` was removed.  ``info.ts.tv_sec`` and ``info.ts.tv_nsec``
+are now ``timestamp.seconds`` and ``timestamp.nanoseconds`` respectively, and the
+calendar fields formerly in ``info.tm`` are given by `asdf_timestamp_to_tm`.
+
+This is motivated by the fact that they two separate types that effectively
+contained the same info; `asdf_timestamp_t` just didn't exist previously.
+
+This changes the size of `asdf_time_t`, so code using it must be recompiled.

@@ -2,6 +2,8 @@
 #include "config.h"
 #endif
 
+#include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -10,15 +12,14 @@
 
 #include "stc/cregex.h"
 
-#include "./asdf.h"
-#include "./time.h"
-
 #include "../error.h"
 #include "../extension_registry.h"
 #include "../log.h"
 #include "../util.h"
 #include "../value.h"
 #include "../yaml.h"
+#include "./time.h"
+#include "./util.h"
 
 /**
  * Auto-detect patterns -- compiled once upon first use
@@ -113,36 +114,33 @@ ASDF_DESTRUCTOR static void drop_time_auto_regexes(void) {
     }
 }
 
-#ifdef HAVE_STRPTIME
-static const char *ASDF_TIME_SFMT_ISO[] = {"%Y-%m-%d %H:%M:%S", "%Y-%m-%d"};
-static const char *ASDF_TIME_SFMT_YDAY[] = {"%Y:%j:%H:%M:%S", "%Y:%j"};
-static const char *ASDF_TIME_SFMT_UNIX[] = {"%s"};
+/*
+ * Syntax accepted for the ISO 8601-like string formats
+ *
+ * iso and its relatives (isot, datetime, ...) are read liberally, with
+ * either separator and an optional time zone, as YAML timestamps are, and
+ * additionally without seconds (astropy's "date_hm" subformat).  fits also
+ * allows the signed five-digit "long" year form.
+ */
+#define TIME_PARSE_ISO (ASDF_TIME_ISO_YAML | ASDF_TIME_ISO_NO_SECONDS)
+#define TIME_PARSE_FITS \
+    (ASDF_TIME_ISO_DATE_ONLY | ASDF_TIME_ISO_SEP_T | ASDF_TIME_ISO_SEP_BLANK | \
+     ASDF_TIME_ISO_SHORT_FIELDS | ASDF_TIME_ISO_LONG_YEAR)
 
-#define check_format_strptime(TYPE, BUF, TM, HAS_TIME, STATUS) \
-    { \
-        size_t idx = 0; \
-        do { \
-            (STATUS) = strptime((BUF), (TYPE)[idx], (TM)); \
-            if ((STATUS)) { \
-                (HAS_TIME) = true; \
-                break; \
-            } \
-        } while (idx++ && idx < ARRAY_SIZE(TYPE)); \
-    }
 
-#define JD_B1900 2415020.31352
-#define JD_MJD 2400000.5
-#define JD_J2000 2451545.0
+/* Julian Date of the Unix epoch, 1970-01-01 00:00:00 */
 #define JD_UNIX_EPOCH 2440587.5
 /* matplotlib "plot_date" epoch: JD of 0001-01-01 00:00:00 UTC minus one day,
  * i.e. a plot_date value is the number of days from 0001-01-01 UTC plus one. */
 #define JD_PLOT_DATE_EPOCH 1721424.5
+/* Julian Date of Modified Julian Date 0 */
+#define JD_MJD_EPOCH 2400000.5
 
 /*
- * Epochs (as Julian Dates) for the "seconds from epoch" formats.  Each JD below
- * is the Julian Date of the epoch's calendar instant, anchored on
- * JD_UNIX_EPOCH (JD of 1970-01-01 00:00:00).  unix_tai reuses JD_UNIX_EPOCH
- * (same 1970-01-01 epoch, but the TAI scale).
+ * Epochs (as Unix times) for the "seconds from epoch" formats.  These are
+ * whole seconds, so that the epoch is exact to the second.
+ *
+ * unix_tai has the same 1970-01-01 epoch as unix, but on the TAI scale.
  *
  * Epoch dates/scales are from astropy's TimeFromEpoch subclasses in
  * ``astropy/time/formats.py``
@@ -154,115 +152,28 @@ static const char *ASDF_TIME_SFMT_UNIX[] = {"%s"};
  * applied to `unix`.  galexsec and utime are UTC (leap seconds ignored, like
  * unix).
  */
-#define JD_GPS_EPOCH (2444244.5 + 19.0 / 86400.0) /* 1980-01-06 00:00:19 TAI */
-#define JD_GALEXSEC_EPOCH 2444244.5               /* 1980-01-06 00:00:00 UTC */
-#define JD_CXCSEC_EPOCH 2450814.5                 /* 1998-01-01 00:00:00 TT */
-#define JD_TAI_SECONDS_EPOCH 2436204.5            /* 1958-01-01 00:00:00 TAI */
-#define JD_UTIME_EPOCH 2443874.5                  /* 1979-01-01 00:00:00 UTC */
+#define UNIX_TAI_EPOCH 0LL               /* 1970-01-01 00:00:00 TAI */
+#define GALEXSEC_EPOCH 315964800LL       /* 1980-01-06 00:00:00 UTC */
+#define GPS_EPOCH 315964819LL            /* 1980-01-06 00:00:19 TAI */
+#define CXCSEC_EPOCH 883612800LL         /* 1998-01-01 00:00:00 TT */
+#define TAI_SECONDS_EPOCH (-378691200LL) /* 1958-01-01 00:00:00 TAI */
+#define UTIME_EPOCH 283996800LL          /* 1979-01-01 00:00:00 UTC */
 
-/* Calendar constants */
-static const double JD_GREGORIAN_START = 2299161.0;
-static const double JD_CORRECTION_REF = 1867216.25;
-static const double JD_CALENDAR_OFFSET = 122.1;
-static const int JD_BASE_YEAR = 4716;
-static const double JD_YEAR_LENGTH = 365.25;
-static const double GREGORIAN_OFFSET = (int)1524.0;
-
-static const double AVG_MONTH_LENGTH = 30.6001;
-static const double AVG_YEAR_LENGTH = 365.242198781;
-static const double DAYS_IN_CENTURY = 36524.2198781;
-static const int SECONDS_PER_DAY = 86400;
-static const int SECONDS_PER_HOUR = 3600;
-static const int SECONDS_PER_MINUTE = 60;
-
-
-/* Julian Date to Gregorian calendar conversion */
-static void julian_to_tm(const double jd, struct tm *t, time_t *nanoseconds) {
-    const double jd_shift = jd + 0.5;
-    const int jd_int = (int)jd_shift;
-    const double day_fraction = jd_shift - jd_int;
-
-    int jd_adjust;
-    if (jd_int < JD_GREGORIAN_START) {
-        jd_adjust = jd_int;
-    } else {
-        const int leap_adjust = (int)((jd_int - JD_CORRECTION_REF) / DAYS_IN_CENTURY);
-        jd_adjust = jd_int + 1 + leap_adjust - leap_adjust / 4;
-    }
-
-    const int calendar_day = jd_adjust + GREGORIAN_OFFSET;
-    const int year_base = (int)((calendar_day - JD_CALENDAR_OFFSET) / JD_YEAR_LENGTH);
-    const int days_in_years = (int)(JD_YEAR_LENGTH * year_base);
-    const int month_base = (int)((calendar_day - days_in_years) / AVG_MONTH_LENGTH);
-
-    const int day = calendar_day - days_in_years - (int)(AVG_MONTH_LENGTH * month_base) +
-                    day_fraction;
-    const int month = month_base < 14 ? month_base - 1 : month_base - 13;
-    const int year = month > 2 ? year_base - JD_BASE_YEAR : year_base - JD_BASE_YEAR - 1;
-
-    const double total_seconds = day_fraction * SECONDS_PER_DAY + 0.5;
-    const int hour = (int)(total_seconds / SECONDS_PER_HOUR);
-    const int minute = (int)((total_seconds - hour * SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
-    const double seconds_whole = total_seconds - hour * SECONDS_PER_HOUR -
-                                 minute * SECONDS_PER_MINUTE;
-    const int second = (int)seconds_whole;
-    const double fractional_seconds = seconds_whole - second;
-
-    t->tm_year = year - 1900;
-    t->tm_mon = month - 1;
-    t->tm_mday = day;
-    t->tm_hour = hour;
-    t->tm_min = minute;
-    t->tm_sec = second;
-
-    if (nanoseconds) {
-        *nanoseconds = (time_t)(fractional_seconds * 1e9) + 0.5;
-    }
+/* Set the derived info of a time from a Unix time */
+static int asdf_time_set_timestamp(asdf_time_t *time, int64_t seconds, int32_t nanoseconds) {
+    time->timestamp = (asdf_timestamp_t){.seconds = seconds, .nanoseconds = nanoseconds};
+    return 0;
 }
 
 
-static void mjd_to_tm(const double mjd, struct tm *t, time_t *nsec) {
-    const double jd = mjd + JD_MJD;
-    julian_to_tm(jd, t, nsec);
-}
-
-
-static double besselian_to_julian(const double b) {
-    return JD_B1900 + AVG_YEAR_LENGTH * (b - 1900.0);
-}
-
-
-/* Julian epoch (jyear) to Julian Date: J2000.0 == JD 2451545.0, one Julian year
- * is exactly 365.25 days. */
-static double julian_epoch_to_jd(const double j) {
-    return JD_J2000 + JD_YEAR_LENGTH * (j - 2000.0);
-}
-
-
-static int asdf_time_parse_std(asdf_time_t *time) {
-    if (UNLIKELY(!time))
+/* The date and time string formats: the iso family, fits, and yday */
+static int asdf_time_parse_string(asdf_time_t *time) {
+    if (UNLIKELY(!time || !time->value))
         return -1;
 
-    struct tm tm = {0};
-    char tz_sign = 0;
-    int tz_hour = 0;
-    int tz_min = 0;
-    long nsec = 0;
-    bool has_time = false;
-    char *rest = NULL;
-    char *buf = strdup(time->value);
-    int ret = -1;
-
-    if (!buf) {
-        ASDF_ERROR_OOM(NULL);
-        goto cleanup;
-    }
-
-    /* Normalize separators (replace 'T' or 't' with space) */
-    for (char *c = buf; *c; ++c) {
-        if (*c == 'T' || *c == 't')
-            *c = ' ';
-    }
+    asdf_time_fields_t fields = {0};
+    size_t len = strlen(time->value);
+    bool parsed = false;
 
     switch (time->format) {
     case ASDF_TIME_FORMAT_DATETIME:
@@ -272,120 +183,90 @@ static int asdf_time_parse_std(asdf_time_t *time) {
     case ASDF_TIME_FORMAT_DATETIME64:
         /* ymdhms and datetime64 have no scalar ASDF representation of their own;
          * astropy stores them (like isot) as an ISO-8601 string. */
-        check_format_strptime(ASDF_TIME_SFMT_ISO, buf, &tm, has_time, rest);
+        parsed = asdf_time_parse_iso(time->value, len, TIME_PARSE_ISO, &fields);
+        break;
+    case ASDF_TIME_FORMAT_FITS:
+        parsed = asdf_time_parse_iso(time->value, len, TIME_PARSE_FITS, &fields);
         break;
     case ASDF_TIME_FORMAT_YDAY:
-        check_format_strptime(ASDF_TIME_SFMT_YDAY, buf, &tm, has_time, rest);
-        break;
-    case ASDF_TIME_FORMAT_UNIX:
-        check_format_strptime(ASDF_TIME_SFMT_UNIX, buf, &tm, has_time, rest);
+        parsed = asdf_time_parse_yday(time->value, len, &fields);
         break;
     default:
-        goto cleanup;
+        break;
     }
 
-    if (!rest) {
-        goto cleanup;
-    }
+    if (!parsed)
+        return -1;
 
-    /* Handle optional fractional seconds */
-    if (has_time) {
-        const char *dot = strchr(rest, '.');
-        if (dot) {
-            double frac = 0;
-            sscanf(dot, "%lf", &frac);
-            nsec = (long)((frac - (int)frac) * 1e9);
-        }
+    asdf_time_set_timestamp(time, asdf_time_fields_seconds(&fields), fields.nanoseconds);
 
-        /* Handle timezone offsets (Z/z = Zulu is ignored, just don't add any offset) */
-        const char *tz = strpbrk(rest, "+-");
-        if (tz && (*tz == '+' || *tz == '-')) {
-            tz_sign = *tz == '-' ? -1 : 1;
-            if (sscanf(tz + 1, "%2d:%2d", &tz_hour, &tz_min) < 1)
-                sscanf(tz + 1, "%2d", &tz_hour);
-        }
-    }
-
-    /* Convert to time_t and adjust for time zone */
-    time_t t = timegm(&tm);
-    if (t == (time_t)-1) {
-        goto cleanup;
-    }
-
-    t -= tz_sign * (tz_hour * SECONDS_PER_HOUR + tz_min * SECONDS_PER_MINUTE);
-
-    time->info.tm = *gmtime(&t);
-    time->info.ts.tv_sec = t;
-    time->info.ts.tv_nsec = nsec;
-    ret = 0;
-cleanup:
-    free(buf);
-    return ret;
+    /* Also keep how the value was written, so far as a timestamp can; the
+     * absence of a time zone still means the time's scale, though, not an
+     * unknown one */
+    time->timestamp.utc_offset = fields.utc_offset;
+    time->timestamp.flags = fields.flags & ASDF_TIMESTAMP_DATE_ONLY;
+    return 0;
 }
 
 
-static int asdf_time_parse_fits(asdf_time_t *time) {
-    if (UNLIKELY(!time))
+/*
+ * unix: seconds (possibly fractional or negative) from 1970-01-01T00:00:00 UTC
+ *
+ * A plain decimal value is parsed exactly; any other numeric form (e.g. with
+ * an exponent) is parsed as a double.
+ */
+static int asdf_time_parse_unix(asdf_time_t *time) {
+    if (UNLIKELY(!time || !time->value))
         return -1;
 
-    struct tm tm = {0};
-    long nsec = 0;
-    int year = 0;
-    int mon = 1;
-    int day = 1;
-    int hour = 0;
-    int min = 0;
-    int sec = 0;
-    int ret = -1;
-    char *buf = strdup(time->value);
+    const char *str = time->value;
+    const char *end = str + strlen(str);
+    const char *ptr = NULL;
+    char *rest = NULL;
+    int32_t nsec = 0;
+    long long whole = 0;
+    double value = 0.0;
+    int64_t seconds = 0;
 
-    if (!buf) {
-        ASDF_ERROR_OOM(NULL);
-        goto cleanup;
-    }
+    errno = 0;
+    whole = strtoll(str, &rest, 10);
+    ptr = rest;
 
-    /* Normalize the date/time separator (FITS uses 'T') to a space */
-    for (char *c = buf; *c; ++c) {
-        if (*c == 'T' || *c == 't')
-            *c = ' ';
-    }
+    if (rest != str && errno == 0) {
+        asdf_time_scan_fraction(&ptr, end, &nsec);
 
-    /* Scan the fields directly rather than via strptime: the FITS "long" year
-     * form carries an explicit sign and up to five digits, which strptime's
-     * %Y cannot parse portably.  A plain "%d" handles the sign, leading zeros,
-     * and both the four- and five-digit widths.  A date-only value matches the
-     * first three fields, leaving the time at midnight. */
-    int matched = sscanf(buf, "%d-%d-%d %d:%d:%d", &year, &mon, &day, &hour, &min, &sec);
-    if (matched < 3)
-        goto cleanup;
+        if (ptr == end) {
+            /* The fraction is of the magnitude, so for a negative time it
+             * counts back from the whole seconds */
+            if (nsec > 0 && *str == '-')
+                return asdf_time_set_timestamp(
+                    time, (int64_t)whole - 1, ASDF_NANOSECONDS_PER_SECOND - nsec);
 
-    if (matched >= 6) {
-        const char *dot = strchr(buf, '.');
-        if (dot) {
-            double frac = 0;
-            sscanf(dot, "%lf", &frac);
-            nsec = (long)(frac * 1e9);
+            return asdf_time_set_timestamp(time, whole, nsec);
         }
     }
 
-    tm.tm_year = year - 1900;
-    tm.tm_mon = mon - 1;
-    tm.tm_mday = day;
-    tm.tm_hour = hour;
-    tm.tm_min = min;
-    tm.tm_sec = sec;
+    value = strtod(str, &rest);
 
-    time_t t = timegm(&tm);
-    if (t == (time_t)-1)
-        goto cleanup;
+    if (rest == str || *rest != '\0' || !asdf_time_split_seconds(value, &seconds, &nsec))
+        return -1;
 
-    time->info.tm = *gmtime(&t);
-    time->info.ts.tv_sec = t;
-    time->info.ts.tv_nsec = nsec;
-    ret = 0;
-cleanup:
-    free(buf);
-    return ret;
+    return asdf_time_set_timestamp(time, seconds, nsec);
+}
+
+
+/*
+ * Set the derived info of a time from a (fractional) number of days since the
+ * Unix epoch
+ */
+static int asdf_time_set_timestamp_days(asdf_time_t *time, double days) {
+    int64_t seconds = 0;
+    int32_t nsec = 0;
+
+    if (!asdf_time_days_to_seconds(days, &seconds, &nsec))
+        return -1;
+
+    return asdf_time_set_timestamp(time, seconds, nsec);
 }
 
 
@@ -393,17 +274,7 @@ static int asdf_time_parse_jd(asdf_time_t *time) {
     if (UNLIKELY(!time))
         return -1;
 
-    const double jd = strtod(time->value, NULL);
-    struct tm jd_tm;
-    time_t t_sec;
-    time_t t_nsec = 0;
-
-    julian_to_tm(jd, &jd_tm, &t_nsec);
-    t_sec = timegm(&jd_tm);
-    time->info.tm = jd_tm;
-    time->info.ts.tv_sec = t_sec;
-    time->info.ts.tv_nsec = t_nsec;
-    return 0;
+    return asdf_time_set_timestamp_days(time, strtod(time->value, NULL) - JD_UNIX_EPOCH);
 }
 
 
@@ -411,38 +282,25 @@ static int asdf_time_parse_plot_date(asdf_time_t *time) {
     if (UNLIKELY(!time))
         return -1;
 
-    const double jd = strtod(time->value, NULL) + JD_PLOT_DATE_EPOCH;
-    struct tm tm;
-    time_t t_nsec = 0;
-
-    julian_to_tm(jd, &tm, &t_nsec);
-    const time_t t_sec = timegm(&tm);
-
-    time->info.tm = tm;
-    time->info.ts.tv_sec = t_sec;
-    time->info.ts.tv_nsec = t_nsec;
-    return 0;
+    return asdf_time_set_timestamp_days(
+        time, strtod(time->value, NULL) + (JD_PLOT_DATE_EPOCH - JD_UNIX_EPOCH));
 }
 
 
 /* Seconds-from-epoch formats (gps, unix_tai, cxcsec, galexsec, tai_seconds,
  * utime): the value is a count of SI seconds since a fixed epoch (given as a
- * Julian Date).  See the epoch #defines for the leap-second/scale caveat. */
-static int asdf_time_parse_epoch_seconds(asdf_time_t *time, double epoch_jd) {
+ * Unix time).  See the epoch #defines for the leap-second/scale caveat. */
+static int asdf_time_parse_epoch_seconds(asdf_time_t *time, int64_t epoch) {
     if (UNLIKELY(!time))
         return -1;
 
-    const double jd = strtod(time->value, NULL) / SECONDS_PER_DAY + epoch_jd;
-    struct tm tm;
-    time_t t_nsec = 0;
+    int64_t seconds = 0;
+    int32_t nsec = 0;
 
-    julian_to_tm(jd, &tm, &t_nsec);
-    const time_t t_sec = timegm(&tm);
+    if (!asdf_time_split_seconds(strtod(time->value, NULL), &seconds, &nsec))
+        return -1;
 
-    time->info.tm = tm;
-    time->info.ts.tv_sec = t_sec;
-    time->info.ts.tv_nsec = t_nsec;
-    return 0;
+    return asdf_time_set_timestamp(time, epoch + seconds, nsec);
 }
 
 
@@ -450,16 +308,8 @@ static int asdf_time_parse_mjd(asdf_time_t *time) {
     if (UNLIKELY(!time))
         return -1;
 
-    const double mjd = strtod(time->value, NULL);
-    struct tm mjd_tm;
-    time_t t_nsec = 0;
-    mjd_to_tm(mjd, &mjd_tm, &t_nsec);
-    const time_t t_sec = timegm(&mjd_tm);
-
-    time->info.tm = mjd_tm;
-    time->info.ts.tv_sec = t_sec;
-    time->info.ts.tv_nsec = t_nsec;
-    return 0;
+    return asdf_time_set_timestamp_days(
+        time, strtod(time->value, NULL) - (JD_UNIX_EPOCH - JD_MJD_EPOCH));
 }
 
 
@@ -472,23 +322,7 @@ static int asdf_time_parse_byear(asdf_time_t *time) {
     if (s && (*s == 'B' || *s == 'b'))
         s++; /* strip optional B prefix from bare-scalar Besselian epoch notation */
 
-    const double byear = strtod(s, NULL);
-    const double jd = besselian_to_julian(byear);
-    struct tm tm;
-    time_t t_nsec = 0;
-
-    julian_to_tm(jd, &tm, &t_nsec);
-    const time_t t_sec = timegm(&tm);
-
-    time->info.tm = *gmtime(&t_sec);
-    time->info.ts.tv_sec = t_sec;
-    time->info.ts.tv_nsec = t_nsec;
-    return 0;
-}
-
-
-static inline bool is_leap_year(int year) {
-    return year % 4 == 0 && ((year % 100 != 0) || (year % 400 == 0));
+    return asdf_time_set_timestamp_days(time, asdf_time_byear_to_days(strtod(s, NULL)));
 }
 
 
@@ -501,18 +335,7 @@ static int asdf_time_parse_jyear(asdf_time_t *time) {
     if (s && (*s == 'J' || *s == 'j'))
         s++; /* strip optional J prefix from bare-scalar Julian epoch notation */
 
-    const double jyear = strtod(s, NULL);
-    const double jd = julian_epoch_to_jd(jyear);
-    struct tm tm;
-    time_t t_nsec = 0;
-
-    julian_to_tm(jd, &tm, &t_nsec);
-    const time_t t_sec = timegm(&tm);
-
-    time->info.tm = *gmtime(&t_sec);
-    time->info.ts.tv_sec = t_sec;
-    time->info.ts.tv_nsec = t_nsec;
-    return 0;
+    return asdf_time_set_timestamp_days(time, asdf_time_jyear_to_days(strtod(s, NULL)));
 }
 
 
@@ -521,41 +344,27 @@ static int asdf_time_parse_decimalyear(asdf_time_t *time) {
         return -1;
 
     const double decimalyear = strtod(time->value, NULL);
+
+    if (!isfinite(decimalyear) || fabs(decimalyear) > INT_MAX)
+        return -1;
+
+    /* The year fraction is scaled by the actual length of that (possibly
+     * leap) year, from the start (Jan 1, 00:00) of the year */
     const int year = (int)floor(decimalyear);
-
-    /* Compute the Julian Date at the start (Jan 1, 00:00) of the integer year
-     * via the unix epoch, then add the year fraction scaled by the actual
-     * length of that (possibly leap) year. */
+    const int days_in_year = asdf_time_is_leap_year(year) ? 366 : 365;
     struct tm year_start = {0};
-    year_start.tm_year = year - 1900;
-    year_start.tm_mon = 0;
+    int64_t seconds = 0;
+    int32_t nsec = 0;
+
+    year_start.tm_year = year - ASDF_TM_YEAR_BASE;
     year_start.tm_mday = 1;
-    const time_t year_start_sec = timegm(&year_start);
-    const double jd_year_start = (double)year_start_sec / SECONDS_PER_DAY + JD_UNIX_EPOCH;
-    const int days_in_year = is_leap_year(year) ? 366 : 365;
-    const double jd = jd_year_start + (decimalyear - year) * days_in_year;
 
-    struct tm tm;
-    time_t t_nsec = 0;
-    julian_to_tm(jd, &tm, &t_nsec);
-    const time_t t_sec = timegm(&tm);
+    if (!asdf_time_split_seconds(
+            (decimalyear - year) * days_in_year * ASDF_SECONDS_PER_DAY, &seconds, &nsec))
+        return -1;
 
-    time->info.tm = *gmtime(&t_sec);
-    time->info.ts.tv_sec = t_sec;
-    time->info.ts.tv_nsec = t_nsec;
-    return 0;
+    return asdf_time_set_timestamp(time, asdf_time_seconds_from_tm(&year_start) + seconds, nsec);
 }
-
-#else
-#warning "strptime() not available, times will not be parsed"
-static int asdf_time_parse_std(asdf_time_t *time) {
-    if (time) {
-        time->info.ts.tv_sec = 0;
-        time->info.ts.tv_nsec = 0;
-    }
-    return 0;
-}
-#endif
 
 
 int asdf_time_parse(asdf_time_t *time) {
@@ -568,32 +377,32 @@ int asdf_time_parse(asdf_time_t *time) {
     case ASDF_TIME_FORMAT_DATETIME:
     case ASDF_TIME_FORMAT_YMDHMS:
     case ASDF_TIME_FORMAT_DATETIME64:
-    case ASDF_TIME_FORMAT_UNIX:
-        status = asdf_time_parse_std(time);
-        break;
     case ASDF_TIME_FORMAT_FITS:
-        status = asdf_time_parse_fits(time);
+        status = asdf_time_parse_string(time);
+        break;
+    case ASDF_TIME_FORMAT_UNIX:
+        status = asdf_time_parse_unix(time);
         break;
     case ASDF_TIME_FORMAT_PLOT_DATE:
         status = asdf_time_parse_plot_date(time);
         break;
     case ASDF_TIME_FORMAT_GPS:
-        status = asdf_time_parse_epoch_seconds(time, JD_GPS_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, GPS_EPOCH);
         break;
     case ASDF_TIME_FORMAT_UNIX_TAI:
-        status = asdf_time_parse_epoch_seconds(time, JD_UNIX_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, UNIX_TAI_EPOCH);
         break;
     case ASDF_TIME_FORMAT_CXCSEC:
-        status = asdf_time_parse_epoch_seconds(time, JD_CXCSEC_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, CXCSEC_EPOCH);
         break;
     case ASDF_TIME_FORMAT_GALEXSEC:
-        status = asdf_time_parse_epoch_seconds(time, JD_GALEXSEC_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, GALEXSEC_EPOCH);
         break;
     case ASDF_TIME_FORMAT_TAI_SECONDS:
-        status = asdf_time_parse_epoch_seconds(time, JD_TAI_SECONDS_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, TAI_SECONDS_EPOCH);
         break;
     case ASDF_TIME_FORMAT_UTIME:
-        status = asdf_time_parse_epoch_seconds(time, JD_UTIME_EPOCH);
+        status = asdf_time_parse_epoch_seconds(time, UTIME_EPOCH);
         break;
     case ASDF_TIME_FORMAT_MJD:
         status = asdf_time_parse_mjd(time);
@@ -833,7 +642,7 @@ static void validate_yday_ranges(asdf_file_t *file, const char *cvs, csview *mat
 
     if (mat[2].buf) {
         int yday = csview_to_int(mat[2]);
-        if (yday < 1 || (is_leap_year(year) ? yday > 366 : yday > 365))
+        if (yday < 1 || (asdf_time_is_leap_year(year) ? yday > 366 : yday > 365))
             ASDF_LOG(
                 file,
                 ASDF_LOG_WARN,
@@ -875,24 +684,14 @@ static void validate_datetime_ranges(asdf_file_t *file, int pat_idx, const char 
  * Used to serialize the numeric "other" formats (e.g. plot_date) whose value
  * cannot be written verbatim under any of standard ASDF formats.  Returns 0
  * on success, -1 on failure. */
-static int asdf_time_format_isot(const asdf_time_info_t *info, char *buf, size_t buflen) {
-    struct tm tm = info->tm;
-    size_t n = strftime(buf, buflen, "%Y-%m-%dT%H:%M:%S", &tm);
-    if (n == 0)
-        return -1;
+static int asdf_time_format_isot(const asdf_timestamp_t *info, char *buf, size_t buflen) {
+    asdf_timestamp_t utc = {
+        .seconds = info->seconds,
+        .nanoseconds = info->nanoseconds,
+        .flags = ASDF_TIMESTAMP_NO_TZ,
+    };
 
-    long nsec = info->ts.tv_nsec;
-    if (nsec > 0) {
-        char frac[16];
-        int fn = snprintf(frac, sizeof(frac), ".%09ld", nsec);
-        /* Trim trailing zeros from the fractional part for a compact value. */
-        while (fn > 1 && frac[fn - 1] == '0')
-            frac[--fn] = '\0';
-        if (n + (size_t)fn < buflen)
-            memcpy(buf + n, frac, (size_t)fn + 1);
-    }
-
-    return 0;
+    return asdf_time_format_timestamp(buf, buflen, &utc) ? 0 : -1;
 }
 
 
@@ -943,7 +742,7 @@ static asdf_value_t *asdf_time_serialize(
     if (asdf_time_value_needs_reformat(eff) && !asdf_time_value_is_datetime_string(t->value)) {
         asdf_time_t tmp = *t;
         if (asdf_time_parse(&tmp) != 0 ||
-            asdf_time_format_isot(&tmp.info, value_buf, sizeof(value_buf)) != 0) {
+            asdf_time_format_isot(&tmp.timestamp, value_buf, sizeof(value_buf)) != 0) {
             ASDF_LOG(
                 file,
                 ASDF_LOG_WARN,
@@ -1127,98 +926,143 @@ static int validate_or_guess_time_format(
 }
 
 
+/* Subroutine for deserializing properties of a time/time in the case where
+ * it's represented as a mapping
+ */
+static asdf_value_err_t asdf_time_mapping_deserialize(
+    asdf_mapping_t *mapping,
+    asdf_value_t **value,
+    const char **format,
+    asdf_time_scale_t *scale,
+    const char **base_format) {
+    assert(mapping && value && format && scale && base_format);
+    asdf_value_t *prop = NULL;
+    asdf_value_err_t err = ASDF_VALUE_ERR_PARSE_FAILURE;
+    const char *scale_s = NULL;
+
+    prop = asdf_mapping_get(mapping, "value");
+    if (prop && asdf_value_is_scalar(prop)) {
+        *value = asdf_value_copy(prop);
+
+        if (!value) {
+            err = ASDF_VALUE_ERR_OOM;
+            goto failure;
+        }
+
+        asdf_value_destroy(prop);
+        prop = NULL;
+    } else {
+        goto failure;
+    }
+
+    prop = asdf_mapping_get(mapping, "format");
+    if (prop) {
+        err = asdf_value_as_scalar0(prop, format);
+        if (ASDF_VALUE_OK != err)
+            goto failure;
+
+        asdf_value_destroy(prop);
+        prop = NULL;
+    }
+
+    /* scale key is also optional; defaults to UTC when absent */
+    prop = asdf_mapping_get(mapping, "scale");
+    if (prop) {
+        err = asdf_value_as_string0(prop, &scale_s);
+        if (ASDF_VALUE_OK != err)
+            goto failure;
+
+        if (!asdf_time_scale_parse(scale_s, scale))
+            ASDF_LOG(
+                mapping->value.file,
+                ASDF_LOG_WARN,
+                "unrecognized time scale '%s'; defaulting to utc",
+                scale_s);
+        asdf_value_destroy(prop);
+        prop = NULL;
+    }
+
+    /* base_format key is optional (added in time-1.2.0); it records the
+     * object's real/original format and may be any standard or "other"
+     * format name.  It is captured here and applied after parsing (below)
+     * as the effective format, overriding the wire ``format``. */
+    prop = asdf_mapping_get(mapping, "base_format");
+    if (prop) {
+        err = asdf_value_as_string0(prop, base_format);
+        if (ASDF_VALUE_OK != err)
+            goto failure;
+
+        asdf_value_destroy(prop);
+        prop = NULL;
+    }
+
+    err = ASDF_VALUE_OK;
+failure:
+    asdf_value_destroy(prop);
+    return err;
+}
+
+
 static asdf_value_err_t asdf_time_deserialize(
     asdf_value_t *value, UNUSED(const void *userdata), void **out) {
 
     const char *value_s = NULL;
     const char *format_s = NULL;
-    const char *scale_s = NULL;
     const char *base_format_s = NULL;
     asdf_time_scale_t scale = ASDF_TIME_SCALE_UTC;
 
     asdf_mapping_t *mapping = NULL;
-    asdf_value_t *prop = NULL;
+    asdf_value_t *time_value = NULL;
     asdf_value_err_t err = ASDF_VALUE_ERR_PARSE_FAILURE;
 
-    asdf_time_t *time = calloc(1, sizeof(asdf_time_t));
+    asdf_time_t *time = NULL;
 
-    if (!time)
+    if (UNLIKELY(!(asdf_value_is_mapping(value) || asdf_value_is_scalar(value))))
+        return err;
+
+    time = calloc(1, sizeof(asdf_time_t));
+
+    if (UNLIKELY(!time))
         return ASDF_VALUE_ERR_OOM;
-
-    if (asdf_value_is_mapping(value)) {
-        if (asdf_value_as_mapping(value, &mapping) != ASDF_VALUE_OK)
-            goto failure;
-        prop = asdf_mapping_get(mapping, "value");
-        if (!prop)
-            goto failure;
-    } else {
-        prop = value;
-    }
 
     time->value = calloc(ASDF_TIME_TIMESTR_MAXLEN, sizeof(*time->value));
 
-    if (!time->value) {
-        if (prop && prop != value)
-            asdf_value_destroy(prop);
+    if (UNLIKELY(!time->value)) {
         free(time);
         return ASDF_VALUE_ERR_OOM;
     }
 
-    /* Capture the inferred type of the value for use later */
-    asdf_value_type_t value_type = asdf_value_get_type(prop);
+    if (asdf_value_as_mapping(value, &mapping) == ASDF_VALUE_OK) {
+        /* Mapping time representation */
+        err = asdf_time_mapping_deserialize(
+            mapping, &time_value, &format_s, &scale, &base_format_s);
+
+        if (err != ASDF_VALUE_OK)
+            goto failure;
+    } else {
+        time_value = value;
+    }
+
+    /* Capture the inferred type of the value for use later; an unquoted
+     * ISO-like value may resolve as a YAML timestamp, but for present
+     * purposes (see validate_or_guess_time_format) it is treated as a raw
+     * string to parse according to the time's format */
+    asdf_value_type_t value_type = asdf_value_get_type(time_value);
+
+    if (value_type == ASDF_VALUE_TIMESTAMP)
+        value_type = ASDF_VALUE_STRING;
 
     /* Capture the original scalar text verbatim regardless of the inferred YAML
      * type; the raw representation is exactly what the time format parsers
      * expect, even if it parses as a decimal type. */
-    if (asdf_value_as_scalar0(prop, &value_s) != ASDF_VALUE_OK || !value_s)
+    if (asdf_value_as_scalar0(time_value, &value_s) != ASDF_VALUE_OK || !value_s)
         goto failure;
 
     strncpy(time->value, value_s, ASDF_TIME_TIMESTR_MAXLEN - 1);
 
-    if (prop != value) {
-        asdf_value_destroy(prop);
-        prop = NULL;
-    }
-
-    if (mapping) {
-        /* format key is optional in a time mapping */
-        prop = asdf_mapping_get(mapping, "format");
-        if (prop) {
-            if (ASDF_VALUE_OK != asdf_value_as_string0(prop, &format_s))
-                goto failure;
-
-            asdf_value_destroy(prop);
-            prop = NULL;
-        }
-
-        /* scale key is also optional; defaults to UTC when absent */
-        prop = asdf_mapping_get(mapping, "scale");
-        if (prop) {
-            if (ASDF_VALUE_OK != asdf_value_as_string0(prop, &scale_s))
-                goto failure;
-
-            if (!asdf_time_scale_parse(scale_s, &scale))
-                ASDF_LOG(
-                    value->file,
-                    ASDF_LOG_WARN,
-                    "unrecognized time scale '%s'; defaulting to utc",
-                    scale_s);
-            asdf_value_destroy(prop);
-            prop = NULL;
-        }
-
-        /* base_format key is optional (added in time-1.2.0); it records the
-         * object's real/original format and may be any standard or "other"
-         * format name.  It is captured here and applied after parsing (below)
-         * as the effective format, overriding the wire ``format``. */
-        prop = asdf_mapping_get(mapping, "base_format");
-        if (prop) {
-            if (ASDF_VALUE_OK != asdf_value_as_string0(prop, &base_format_s))
-                goto failure;
-
-            asdf_value_destroy(prop);
-            prop = NULL;
-        }
+    if (time_value != value) {
+        asdf_value_destroy(time_value);
+        time_value = NULL;
     }
 
     int detected = validate_or_guess_time_format(value, time->value, value_type, format_s);
@@ -1264,7 +1108,7 @@ static asdf_value_err_t asdf_time_deserialize(
 failure:
     free(time->value);
     free(time);
-    asdf_value_destroy(prop);
+    asdf_value_destroy(time_value);
     return err;
 }
 

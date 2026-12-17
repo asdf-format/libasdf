@@ -106,50 +106,46 @@ typedef struct {
 } asdf_time_location_t;
 
 /**
- * Best-effort calendar representation of a parsed time
- *
- * These fields are *computed* from ``value`` / ``format`` / ``scale`` purely
- * for convenience.  The authoritative instant is always the ``value``,
- * ``format`` and ``scale``, which libasdf preserves verbatim and round-trips
- * losslessly; only this derived representation is approximate.
- *
- * .. warning::
- *
- *   For any time not on the UTC scale, i.e. ``scale`` other than
- *   `ASDF_TIME_SCALE_UTC`, and the atomic-scale formats ``gps``, ``unix_tai``,
- *   ``cxcsec`` and ``tai_seconds``, these fields ignore leap seconds.
- *   libasdf has no leap-second table, so it does not apply the TAI/TT-to-UTC
- *   offsets.
- *
- *   The computed calendar reading is therefore in the format's own timescale,
- *   off from UTC by the relevant offset.  The ``tdb``, ``ut1``, ``tcb`` and
- *   ``tcg`` scales need still more external data and are likewise approximate.
- *
- * Consumers needing an exact UTC instant for a non-UTC-scale time should
- * convert the raw ``value`` / ``format`` / ``scale`` themselves (e.g. via ERFA
- * or astropy).
- */
-typedef struct {
-    /** Seconds + nanoseconds from the Unix epoch (approximate; see above) */
-    struct timespec ts;
-    /** Derived calendar fields (approximate; see above) */
-    struct tm tm;
-} asdf_time_info_t;
-
-/**
  * A single instant in time, as read from or written to a ``time/time`` tag.
  *
- * The instant is defined by `value` together with `format` and `scale`; `info`
- * is a derived, best-effort calendar representation for convenience.
+ * The instant is defined by `value` together with `format` and `scale`;
+ * `timestamp` is a derived, best-effort timestamp for convenience.
  */
 typedef struct {
     /** The time value, exactly as it appears (or will appear) in the file. */
     char *value;
     /**
-     * Derived calendar representation; best-effort and, for non-UTC scales,
-     * approximate.  See `asdf_time_info_t` for the leap-second caveat.
+     * The time as a timestamp, *computed* from ``value``, ``format`` and
+     * ``scale`` purely for convenience
+     *
+     * The authoritative instant is always the ``value``, ``format`` and
+     * ``scale``, which libasdf preserves verbatim and round-trips losslessly;
+     * only this derived timestamp is approximate.  Use
+     * `asdf_timestamp_to_tm` for its calendar fields.
+     *
+     * This uses the same representation as a YAML timestamp read from the
+     * tree, but where such a bare `asdf_timestamp_t` is always relative to
+     * UTC, this one is a reading on the time's own ``scale``, which need not
+     * be UTC.
+     *
+     * .. warning::
+     *
+     *   For any time not on the UTC scale, i.e. ``scale`` other than
+     *   `ASDF_TIME_SCALE_UTC`, and the atomic-scale formats ``gps``,
+     *   ``unix_tai``, ``cxcsec`` and ``tai_seconds``, this timestamp ignores
+     *   leap seconds.  libasdf has no leap-second table, so it does not apply
+     *   the TAI/TT-to-UTC offsets.
+     *
+     *   The computed reading is therefore in the format's own timescale, off
+     *   from UTC by the relevant offset.  The ``tdb``, ``ut1``, ``tcb`` and
+     *   ``tcg`` scales need still more external data and are likewise
+     *   approximate.
+     *
+     * Consumers needing an exact UTC instant for a non-UTC-scale time should
+     * convert the raw ``value`` / ``format`` / ``scale`` themselves (e.g. via
+     * ERFA or astropy).
      */
-    asdf_time_info_t info;
+    asdf_timestamp_t timestamp;
     /**
      * The effective (real) format of the time.
      *
@@ -163,8 +159,8 @@ typedef struct {
      */
     asdf_time_format_t format;
     /**
-     * The time scale.  A non-UTC scale means the derived ``info`` fields are
-     * approximate (leap seconds are not applied); see asdf_time_info_t.
+     * The time scale.  A non-UTC scale means the derived `timestamp` is
+     * approximate (leap seconds are not applied); see `timestamp`.
      */
     asdf_time_scale_t scale;
     /** Observer location; used only by location-sensitive scales (e.g. ``tdb``). */
@@ -216,8 +212,7 @@ ASDF_DECLARE_EXTENSION(time, asdf_time_t);
  *   Store an `asdf_time_t *` at a path in the ASDF tree
  *
  *   Only the ``value``, ``format``, ``scale`` and ``location`` fields need be
- *   populated; the derived `asdf_time_info_t` ``info`` is not required for
- *   writing.
+ *   populated; the derived ``timestamp`` is not required for writing.
  *
  *   :param file: The `asdf_file_t *` for the file
  *   :param path: The :ref:`yaml-pointer` for the time
@@ -271,13 +266,13 @@ ASDF_DECLARE_EXTENSION(time, asdf_time_t);
 
 /**
  * Parse `time`'s ``value`` (according to its ``format``) into the derived
- * `asdf_time_info_t` ``info`` fields.
+ * ``timestamp``.
  *
  * This is called automatically during deserialization; it may be called again
- * after changing ``value`` or ``format``.  See `asdf_time_info_t` for the
- * accuracy caveat on non-UTC scales.
+ * after changing ``value`` or ``format``.  See `asdf_time_t` ``timestamp`` for
+ * the accuracy caveat on non-UTC scales.
  *
- * :param time: The time to parse; its ``info`` is filled in on success.
+ * :param time: The time to parse; its ``timestamp`` is filled in on success.
  * :return: ``0`` on success, or ``-1`` on failure (e.g. an unsupported or
  *     unparseable ``value``).
  */

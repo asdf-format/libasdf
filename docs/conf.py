@@ -110,12 +110,15 @@ nitpick_ignore = [
     ('c:identifier', 'int64_t'),
     ('c:identifier', 'int8_t'),
     ('c:identifier', 'malloc'),
+    ('c:identifier', 'mktime'),
     ('c:identifier', 'ndarray'),
     ('c:identifier', 'open'),
     ('c:identifier', 'size_t'),
     ('c:identifier', 'ssize_t'),
     ('c:identifier', 'strtod'),
     ('c:identifier', 'timespec'),
+    ('c:identifier', 'timespec_get'),
+    ('c:identifier', 'tm'),
     ('c:identifier', 'uint16_t'),
     ('c:identifier', 'uint32_t'),
     ('c:identifier', 'uint64_t'),
@@ -127,9 +130,9 @@ nitpick_ignore = [
     ('c:identifier', 'asdf_value'),
 
 # libasdf identifiers that should be documented but aren't yet
-    ('c:identifier', 'asdf_emitter_cfg_t'),
     ('c:identifier', 'asdf_event_t'),
     ('c:identifier', 'asdf_history_entry_t'),
+    # Has a doc comment, but asdf/parser.h has no API page yet
     ('c:identifier', 'asdf_parser_cfg_t'),
     ('c:identifier', 'asdf_tag_t'),
     ('c:identifier', 'asdf_version_t'),

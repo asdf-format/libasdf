@@ -28,6 +28,7 @@ set(libasdf_sources
     parser.c
     stream.c
     time/time.c
+    time/util.c
     util.c
     value.c
     value_util.c

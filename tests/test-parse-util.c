@@ -1,8 +1,10 @@
+#include <stdlib.h>
+#include <string.h>
+
 #include "munit.h"
 #include "util.h"
 
 #include "parse_util.h"
-#include "yaml.h"
 
 
 /**
@@ -37,10 +39,35 @@ MU_TEST(test_is_generic_yaml_directive) {
 }
 
 
+/**
+ * Check that the directive is never read past the given length
+ *
+ * Each buffer is heap-allocated at exactly its length, with no trailing NULL,
+ * so that an over-read is caught by ASan.
+ */
+MU_TEST(test_is_generic_yaml_directive_bounds) {
+    const char *truncated[] = {"%YAML 2", "%YAML 2.", "%YAML 2.0", "%YAML 2.0\r"};
+    char *buf = NULL;
+    size_t len = 0;
+
+    for (size_t idx = 0; idx < ARRAY_SIZE(truncated); idx++) {
+        len = strlen(truncated[idx]);
+        buf = malloc(len);
+        assert_not_null(buf);
+        memcpy(buf, truncated[idx], len);
+        assert_false(is_generic_yaml_directive(buf, len));
+        free(buf);
+    }
+
+    return MUNIT_OK;
+}
+
+
 MU_TEST_SUITE(
     parse_util,
     MU_RUN_TEST(test_is_yaml_1_1_directive),
-    MU_RUN_TEST(test_is_generic_yaml_directive)
+    MU_RUN_TEST(test_is_generic_yaml_directive),
+    MU_RUN_TEST(test_is_generic_yaml_directive_bounds)
 );
 
 

@@ -1,3 +1,4 @@
+#include <inttypes.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -7,6 +8,14 @@
 #include "asdf/file.h"
 #include "asdf/time/time.h"
 #include "asdf/value.h"
+
+
+/* The calendar fields of a time's derived info, in its own scale */
+static struct tm time_tm(const asdf_time_t *time) {
+    struct tm out = {0};
+    assert_int(asdf_timestamp_to_tm(&time->timestamp, &out, false), ==, 0);
+    return out;
+}
 
 
 MU_TEST(test_asdf_time) {
@@ -52,8 +61,8 @@ MU_TEST(test_asdf_time) {
         assert_not_null(tm);
         assert_not_null(tm->value);
 
-        time_t tmt = tm->info.ts.tv_sec;
-        strftime(time_str, sizeof(time_str), "%m/%d/%Y %T %Z", gmtime(&tmt));
+        struct tm fields = time_tm(tm);
+        strftime(time_str, sizeof(time_str), "%m/%d/%Y %T", &fields);
         printf("[%zu] key: %10s, value: %30s,  time: %10s\n", idx, key, tm->value, time_str);
 
         asdf_time_destroy(tm);
@@ -132,12 +141,16 @@ MU_TEST(test_asdf_time_format_detection) {
         bool check_ts;
     } cases[] = {
         /* bare scalars: format must be inferred from value string */
-        {"t_iso_bare", ASDF_TIME_FORMAT_ISO,  "2025-10-14T13:26:41.0000", true},
-        {"t_byear_bare",    ASDF_TIME_FORMAT_BYEAR,     "B2025.78707178",           true},
-        {"t_jyear_bare",    ASDF_TIME_FORMAT_JYEAR,     "J2025.78707178",           false},
-        {"t_yday_bare",     ASDF_TIME_FORMAT_YDAY ,     "2025:287:13:26:41.0000",   true},
+        {"t_iso_bare", ASDF_TIME_FORMAT_ISO, "2025-10-14T13:26:41.0000", true},
+        {"t_byear_bare", ASDF_TIME_FORMAT_BYEAR, "B2025.78707178", true},
+        {"t_jyear_bare", ASDF_TIME_FORMAT_JYEAR, "J2025.78707178", false},
+        {"t_yday_bare", ASDF_TIME_FORMAT_YDAY, "2025:287:13:26:41.0000", true},
         /* mapping without explicit format key */
-        {"t_yday_map_no_format", ASDF_TIME_FORMAT_YDAY, "2025:287:13:26:41.0000",   true},
+        {"t_yday_map_no_format", ASDF_TIME_FORMAT_YDAY, "2025:287:13:26:41.0000", true},
+        /* unquoted values that also resolve as YAML timestamps are still
+         * parsed as time strings */
+        {"t_iso_bare_unquoted", ASDF_TIME_FORMAT_ISO, "2025-10-14T13:26:41.0000", true},
+        {"t_iso_map_unquoted", ASDF_TIME_FORMAT_ISO, "2025-10-14 13:26:41.0000", true},
         /* FITS long-year (signed, five-digit) is only auto-detected as fits;
          * an ordinary four-digit value would be guessed as iso instead */
         {"t_fits_long_bare", ASDF_TIME_FORMAT_FITS, "+12025-10-14T13:26:41.0000", true},
@@ -170,11 +183,142 @@ MU_TEST(test_asdf_time_format_detection) {
         assert_int(tm->format, ==, cases[idx].expected_format);
 
         if (cases[idx].check_ts)
-            assert_true(tm->info.ts.tv_sec > 0);
+            assert_true(tm->timestamp.seconds > 0);
 
         asdf_time_destroy(tm);
         asdf_value_destroy(value);
     }
+
+    asdf_close(file);
+    return MUNIT_OK;
+}
+
+
+#define NANOSECONDS_PER_SECOND 1000000000
+
+
+/**
+ * Check the derived ``timestamp`` (Unix time and calendar fields) of parsed times
+ *
+ * The expected Unix times are independent of the parser (computed with
+ * Python's ``datetime``).  This includes regression tests for values that the
+ * old ``strptime``-based parser got wrong: date-only values and times just
+ * before the epoch were not parsed at all, and ``unix`` values were off by the
+ * local UTC offset of the reader.
+ *
+ * It also includes regression tests for the Julian Date based formats, which
+ * were 0.5 seconds late, two years early in January and February, and in the
+ * Julian rather than the (proleptic) Gregorian calendar before 1582-10-15,
+ * consistently with Astropy.
+ *
+ * A Julian Date as a ``double`` only has a precision of tens of microseconds,
+ * so these are compared to within a tolerance.  The values given as other
+ * counts (of seconds or years) are converted without going through a Julian
+ * Date, and so must agree with astropy more closely.
+ */
+MU_TEST(test_asdf_time_timestamp) {
+    const char *path = get_fixture_file_path("time.asdf");
+    assert_not_null(path);
+
+    asdf_file_t *file = asdf_open(path, "r");
+    assert_not_null(file);
+
+    static const struct {
+        const char *key;
+        int64_t seconds;
+        long nanoseconds;
+        /* Expected tm fields: year, month (1-12), day, hour, minute, second */
+        int fields[6];
+        int wday;
+        int yday;
+        /* Allowed error in the instant, in nanoseconds */
+        int64_t tolerance;
+    } cases[] = {
+        {"t_iso", 1760448401, 0, {2025, 10, 14, 13, 26, 41}, 2, 286, 0},
+        {"t_datetime", 1760448401, 0, {2025, 10, 14, 13, 26, 41}, 2, 286, 0},
+        {"t_yday", 1760448401, 0, {2025, 10, 14, 13, 26, 41}, 2, 286, 0},
+        {"t_fits", 1760448401, 0, {2025, 10, 14, 13, 26, 41}, 2, 286, 0},
+        {"t_fits_long", 317329968401, 0, {12025, 10, 14, 13, 26, 41}, 2, 286, 0},
+        {"t_unix", 1760462801, 0, {2025, 10, 14, 17, 26, 41}, 2, 286, 0},
+        {"t_iso_date_only", 1760400000, 0, {2025, 10, 14, 0, 0, 0}, 2, 286, 0},
+        {"t_iso_no_seconds", 1760448360, 0, {2025, 10, 14, 13, 26, 0}, 2, 286, 0},
+        {"t_iso_nanoseconds", 1760448401, 123456789, {2025, 10, 14, 13, 26, 41}, 2, 286, 0},
+        {"t_iso_pre_epoch", -1, 0, {1969, 12, 31, 23, 59, 59}, 3, 364, 0},
+        {"t_iso_pre_epoch_frac", -1, 500000000, {1969, 12, 31, 23, 59, 59}, 3, 364, 0},
+        {"t_iso_utc_offset", 1760466401, 0, {2025, 10, 14, 18, 26, 41}, 2, 286, 0},
+        {"t_iso_utc_offset_minutes", 1760428601, 250000000, {2025, 10, 14, 7, 56, 41}, 2, 286, 0},
+        /* There is no leap second in Unix time, so it is read as the next */
+        {"t_iso_leap_second", 1483228800, 0, {2017, 1, 1, 0, 0, 0}, 0, 0, 0},
+        {"t_yday_date_only", 1760400000, 0, {2025, 10, 14, 0, 0, 0}, 2, 286, 0},
+        {"t_yday_leap_year", 1735689599, 750000000, {2024, 12, 31, 23, 59, 59}, 2, 365, 0},
+        {"t_fits_date_only", 1760400000, 0, {2025, 10, 14, 0, 0, 0}, 2, 286, 0},
+        {"t_fits_negative_year", -62193657600, 0, {-1, 3, 1, 0, 0, 0}, 1, 59, 0},
+        {"t_unix_int", 1760462801, 0, {2025, 10, 14, 17, 26, 41}, 2, 286, 0},
+        {"t_unix_frac", 1760462801, 250000000, {2025, 10, 14, 17, 26, 41}, 2, 286, 0},
+        {"t_unix_negative", -2, 500000000, {1969, 12, 31, 23, 59, 58}, 3, 364, 0},
+        {"t_unix_exponent", 1760462801, 500000000, {2025, 10, 14, 17, 26, 41}, 2, 286, 0},
+        {"t_jd", 1760448401, 20800000, {2025, 10, 14, 13, 26, 41}, 2, 286, 100000},
+        {"t_jd_january", 1736942400, 0, {2025, 1, 15, 12, 0, 0}, 3, 14, 100000},
+        {"t_mjd_leap_day", 1709164800, 0, {2024, 2, 29, 0, 0, 0}, 4, 59, 100000},
+        {"t_jd_pre_gregorian", -14818723200, 0, {1500, 6, 1, 0, 0, 0}, 5, 151, 100000},
+        /* These are from astropy, to within the rounding of the input value */
+        {"t_gps", 1760448401, 20999908, {2025, 10, 14, 13, 26, 41}, 2, 286, 1000},
+        {"t_byear", 1760448400, 861015264, {2025, 10, 14, 13, 26, 40}, 2, 286, 1000},
+        {"t_jyear", 1760506096, 404525312, {2025, 10, 15, 5, 28, 16}, 3, 287, 1000},
+    };
+
+    for (size_t idx = 0; idx < sizeof(cases) / sizeof(cases[0]); idx++) {
+        const char *key = cases[idx].key;
+        asdf_time_t *time = NULL;
+        struct tm fields = {0};
+        int64_t error = 0;
+        asdf_value_err_t err = asdf_get_time(file, key, &time);
+
+        if (err != ASDF_VALUE_OK) {
+            munit_logf(MUNIT_LOG_ERROR, "asdf_get_time failed for '%s'", key);
+            asdf_close(file);
+            return MUNIT_FAIL;
+        }
+
+        munit_logf(MUNIT_LOG_DEBUG, "checking '%s'", key);
+        error = ((time->timestamp.seconds - cases[idx].seconds) *
+                 NANOSECONDS_PER_SECOND) +
+                (time->timestamp.nanoseconds - cases[idx].nanoseconds);
+        if (error < -cases[idx].tolerance || error > cases[idx].tolerance) {
+            munit_logf(
+                MUNIT_LOG_ERROR,
+                "'%s': expected %" PRId64 ".%09ld s, got %" PRId64 ".%09" PRId32 " s",
+                key,
+                cases[idx].seconds,
+                cases[idx].nanoseconds,
+                time->timestamp.seconds,
+                time->timestamp.nanoseconds);
+        }
+        assert_int64(error, >=, -cases[idx].tolerance);
+        assert_int64(error, <=, cases[idx].tolerance);
+        fields = time_tm(time);
+        assert_int(fields.tm_year + 1900, ==, cases[idx].fields[0]);
+        assert_int(fields.tm_mon + 1, ==, cases[idx].fields[1]);
+        assert_int(fields.tm_mday, ==, cases[idx].fields[2]);
+        assert_int(fields.tm_hour, ==, cases[idx].fields[3]);
+        assert_int(fields.tm_min, ==, cases[idx].fields[4]);
+        assert_int(fields.tm_sec, ==, cases[idx].fields[5]);
+        assert_int(fields.tm_wday, ==, cases[idx].wday);
+        assert_int(fields.tm_yday, ==, cases[idx].yday);
+        asdf_time_destroy(time);
+    }
+
+    /* As far as a timestamp can, also keeps how the value was written:
+     * its UTC offset, and whether it was a date alone */
+    asdf_time_t *time = NULL;
+    assert_int(asdf_get_time(file, "t_iso_utc_offset", &time), ==, ASDF_VALUE_OK);
+    assert_int(time->timestamp.utc_offset, ==, -18000);
+    assert_uint32(time->timestamp.flags, ==, 0);
+    asdf_time_destroy(time);
+    assert_int(asdf_get_time(file, "t_iso_date_only", &time), ==, ASDF_VALUE_OK);
+    assert_int(time->timestamp.utc_offset, ==, 0);
+    assert_uint32(time->timestamp.flags, ==, ASDF_TIMESTAMP_DATE_ONLY);
+    asdf_time_destroy(time);
 
     asdf_close(file);
     return MUNIT_OK;
@@ -299,7 +443,7 @@ MU_TEST(test_asdf_time_jyear_decimalyear) {
         /* The numeric value must be captured verbatim. */
         assert_string_equal(tm->value, cases[idx].expected_value);
         assert_int(tm->format, ==, cases[idx].expected_format);
-        assert_int(tm->info.tm.tm_year + 1900, ==, cases[idx].expected_year);
+        assert_int(time_tm(tm).tm_year + 1900, ==, cases[idx].expected_year);
 
         asdf_time_destroy(tm);
         asdf_value_destroy(value);
@@ -344,11 +488,11 @@ MU_TEST(test_asdf_time_plot_date) {
 
         assert_string_equal(tm->value, cases[idx].expected_value);
         assert_int(tm->format, ==, ASDF_TIME_FORMAT_PLOT_DATE);
-        assert_int(tm->info.tm.tm_year + 1900, ==, 2025);
-        assert_int(tm->info.tm.tm_mon + 1, ==, 10);
-        assert_int(tm->info.tm.tm_mday, ==, 14);
-        assert_int(tm->info.tm.tm_hour, ==, 13);
-        assert_int(tm->info.tm.tm_min, ==, 26);
+        assert_int(time_tm(tm).tm_year + 1900, ==, 2025);
+        assert_int(time_tm(tm).tm_mon + 1, ==, 10);
+        assert_int(time_tm(tm).tm_mday, ==, 14);
+        assert_int(time_tm(tm).tm_hour, ==, 13);
+        assert_int(time_tm(tm).tm_min, ==, 26);
 
         asdf_time_destroy(tm);
         asdf_value_destroy(value);
@@ -395,11 +539,11 @@ MU_TEST(test_asdf_time_epoch_seconds) {
         assert_not_null(tm);
 
         assert_int(tm->format, ==, cases[idx].expected_format);
-        assert_int(tm->info.tm.tm_year + 1900, ==, 2025);
-        assert_int(tm->info.tm.tm_mon + 1, ==, 10);
-        assert_int(tm->info.tm.tm_mday, ==, 14);
-        assert_int(tm->info.tm.tm_hour, ==, 13);
-        assert_int(tm->info.tm.tm_min, ==, 26);
+        assert_int(time_tm(tm).tm_year + 1900, ==, 2025);
+        assert_int(time_tm(tm).tm_mon + 1, ==, 10);
+        assert_int(time_tm(tm).tm_mday, ==, 14);
+        assert_int(time_tm(tm).tm_hour, ==, 13);
+        assert_int(time_tm(tm).tm_min, ==, 26);
 
         asdf_time_destroy(tm);
         asdf_value_destroy(value);
@@ -442,11 +586,11 @@ MU_TEST(test_asdf_time_ymdhms_datetime64) {
         assert_not_null(tm);
 
         assert_int(tm->format, ==, cases[idx].expected_format);
-        assert_int(tm->info.tm.tm_year + 1900, ==, 2025);
-        assert_int(tm->info.tm.tm_mon + 1, ==, 10);
-        assert_int(tm->info.tm.tm_mday, ==, 14);
-        assert_int(tm->info.tm.tm_hour, ==, 13);
-        assert_int(tm->info.tm.tm_min, ==, 26);
+        assert_int(time_tm(tm).tm_year + 1900, ==, 2025);
+        assert_int(time_tm(tm).tm_mon + 1, ==, 10);
+        assert_int(time_tm(tm).tm_mday, ==, 14);
+        assert_int(time_tm(tm).tm_hour, ==, 13);
+        assert_int(time_tm(tm).tm_min, ==, 26);
 
         asdf_time_destroy(tm);
         asdf_value_destroy(value);
@@ -469,12 +613,20 @@ MU_TEST(test_asdf_time_ymdhms_datetime64) {
  * Both resolve to 2025-10-14 13:26:41.
  */
 MU_TEST(test_asdf_time_plot_date_roundtrip) {
-    static const char *const values[] = {
-        "739538.560197", /* numeric -> reformatted */
-        "2025-10-14T13:26:41.0000" /* already ISO -> verbatim */
+    /* The format each value is read in, to get the instant it represents */
+    static const struct {
+        const char *value;
+        asdf_time_format_t parse_format;
+    } cases[] = {
+        /* numeric -> reformatted */
+        {"739538.560197", ASDF_TIME_FORMAT_PLOT_DATE},
+        /* already ISO -> verbatim */
+        {"2025-10-14T13:26:41.0000", ASDF_TIME_FORMAT_ISO},
+        /* numeric, before year 1000: the year must be zero-padded */
+        {"36525.25", ASDF_TIME_FORMAT_PLOT_DATE},
     };
 
-    for (size_t idx = 0; idx < sizeof(values) / sizeof(values[0]); idx++) {
+    for (size_t idx = 0; idx < sizeof(cases) / sizeof(cases[0]); idx++) {
         const char *path = get_temp_file_path(fixture->tempfile_prefix, ".asdf");
         assert_not_null(path);
 
@@ -482,13 +634,17 @@ MU_TEST(test_asdf_time_plot_date_roundtrip) {
         assert_not_null(file);
 
         char value_buf[64];
-        strncpy(value_buf, values[idx], sizeof(value_buf) - 1);
+        strncpy(value_buf, cases[idx].value, sizeof(value_buf) - 1);
         value_buf[sizeof(value_buf) - 1] = '\0';
         asdf_time_t time_obj = {
             .value = value_buf,
             .format = ASDF_TIME_FORMAT_PLOT_DATE,
             .scale = ASDF_TIME_SCALE_UTC,
         };
+        /* The instant the value represents, to compare with what is read back */
+        asdf_time_t expected = time_obj;
+        expected.format = cases[idx].parse_format;
+        assert_int(asdf_time_parse(&expected), ==, 0);
         assert_int(asdf_set_time(file, "t_plot_date", &time_obj), ==, ASDF_VALUE_OK);
         assert_int(asdf_write_to(file, path), ==, 0);
         asdf_close(file);
@@ -515,11 +671,8 @@ MU_TEST(test_asdf_time_plot_date_roundtrip) {
         assert_int(asdf_get_time(file, "t_plot_date", &t_out), ==, ASDF_VALUE_OK);
         assert_not_null(t_out);
         assert_int(t_out->format, ==, ASDF_TIME_FORMAT_PLOT_DATE);
-        assert_int(t_out->info.tm.tm_year + 1900, ==, 2025);
-        assert_int(t_out->info.tm.tm_mon + 1, ==, 10);
-        assert_int(t_out->info.tm.tm_mday, ==, 14);
-        assert_int(t_out->info.tm.tm_hour, ==, 13);
-        assert_int(t_out->info.tm.tm_min, ==, 26);
+        assert_int64(t_out->timestamp.seconds, ==, expected.timestamp.seconds);
+        assert_int32(t_out->timestamp.nanoseconds, ==, expected.timestamp.nanoseconds);
 
         asdf_time_destroy(t_out);
         asdf_close(file);
@@ -869,7 +1022,7 @@ MU_TEST(test_asdf_time_jyear_byear_str) {
 
         assert_not_null(tm);
         assert_int(tm->format, ==, cases[idx].expected_format);
-        assert_int(tm->info.tm.tm_year + 1900, ==, cases[idx].expected_year);
+        assert_int(time_tm(tm).tm_year + 1900, ==, cases[idx].expected_year);
 
         asdf_time_destroy(tm);
         asdf_value_destroy(value);
@@ -938,6 +1091,7 @@ MU_TEST_SUITE(
     MU_RUN_TEST(test_asdf_time),
     MU_RUN_TEST(test_asdf_time_serialize),
     MU_RUN_TEST(test_asdf_time_format_detection),
+    MU_RUN_TEST(test_asdf_time_timestamp),
     MU_RUN_TEST(test_asdf_time_explicit_format_types),
     MU_RUN_TEST(test_asdf_time_jyear_decimalyear),
     MU_RUN_TEST(test_asdf_time_plot_date),

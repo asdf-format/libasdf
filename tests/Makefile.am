@@ -457,6 +457,7 @@ EXTRA_DIST += \
     fixtures/test-write-file.asdf \
     fixtures/tiles.asdf \
     fixtures/time.asdf \
+    fixtures/timestamps.asdf \
     fixtures/trivial-extension.asdf \
     fixtures/value-types.asdf \
     fixtures/verify-checksums/255-2-blocks.verify-checksums.txt \

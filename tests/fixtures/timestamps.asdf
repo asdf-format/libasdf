@@ -1,0 +1,42 @@
+#ASDF 1.0.0
+#ASDF_STANDARD 1.6.0
+%YAML 1.1
+%TAG ! tag:stsci.edu:asdf/
+--- !core/asdf-1.1.0
+# Examples from https://yaml.org/type/timestamp.html
+canonical: 2001-12-15T02:59:43.1Z
+valid_iso8601: 2001-12-14t21:59:43.10-05:00
+space_separated: 2001-12-14 21:59:43.10 -5
+no_time_zone: 2001-12-15 2:59:43.10
+date: 2002-12-14
+# Other valid forms
+utc_offset_plus: 2001-12-15T08:29:43+05:30
+utc_offset_space_z: 2001-12-15 02:59:43 Z
+single_digit_fields: 2001-1-5T2:03:04Z
+empty_fraction: 2001-12-15T02:59:43.Z
+long_fraction: 2001-12-15T02:59:43.1234567891234Z
+leap_second: 2016-12-31T23:59:60Z
+leap_day: 2000-02-29
+pre_epoch: 1969-12-31T23:59:59.5Z
+year_zero: 0000-01-01
+max_year: 9999-12-31T23:59:59Z
+# As written by Python asdf for history entries
+python_asdf: 2025-10-14 13:26:41+00:00
+# Explicitly tagged
+tagged: !!timestamp 2001-12-14
+tagged_invalid: !!timestamp 2001-02-30
+# Not timestamps
+quoted: '2001-12-14'
+tagged_str: !!str 2001-12-14
+invalid_date: 2001-02-30
+invalid_month: 2001-13-01
+zero_month: 2001-00-01
+zero_day: 2001-12-00
+invalid_hour: 2001-12-14T24:00:00Z
+invalid_tz_hour: 2001-12-14T21:59:43+24:00
+single_digit_date_only: 2001-12-1
+no_seconds: 2001-12-14T21:59Z
+lowercase_z: 2001-12-14T21:59:43z
+trailing_garbage: 2001-12-14T21:59:43Zabc
+problem_for_our_distant_descendants: 12001-12-14
+...

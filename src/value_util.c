@@ -29,7 +29,8 @@ ASDF_CONSTRUCTOR static void asdf_common_tag_map_create() {
          {"tag:yaml.org,2002:bool", ASDF_YAML_COMMON_TAG_BOOL},
          {"tag:yaml.org,2002:int", ASDF_YAML_COMMON_TAG_INT},
          {"tag:yaml.org,2002:float", ASDF_YAML_COMMON_TAG_FLOAT},
-         {"tag:yaml.org,2002:str", ASDF_YAML_COMMON_TAG_STR}});
+         {"tag:yaml.org,2002:str", ASDF_YAML_COMMON_TAG_STR},
+         {"tag:yaml.org,2002:timestamp", ASDF_YAML_COMMON_TAG_TIMESTAMP}});
     atomic_store_explicit(&tag_map_initialized, true, memory_order_release);
 }
 

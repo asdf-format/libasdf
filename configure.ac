@@ -50,14 +50,23 @@ AC_INIT(
 #                     so that future options can be added without changing
 #                     their size too often.
 #
-LIBASDF_VERSION_INFO=1:1:1
+#   - 2:0:2 (0.4.0):  Added YAML timestamp support: asdf_timestamp_t, the
+#                     ASDF_VALUE_TIMESTAMP value type, and related functions.
+#
+#                     asdf_time_t's info is now an asdf_timestamp_t, and
+#                     asdf_time_info_t was removed, changing the size and
+#                     layout of asdf_time_t.  As in 0.3.0, age was
+#                     deliberately NOT reset, knowingly breaking binaries
+#                     built against 0.3.x that use asdf_time_t.
+#
+LIBASDF_VERSION_INFO=2:0:2
 AC_SUBST([LIBASDF_VERSION_INFO])
 
 AC_CONFIG_AUX_DIR([build-aux])
 AC_CANONICAL_HOST
 AM_INIT_AUTOMAKE([foreign subdir-objects])
 
-# needed for strptime, at the very least...
+# needed for POSIX/GNU extensions such as asprintf and strndup
 AC_USE_SYSTEM_EXTENSIONS
 
 LT_INIT([disable-static])
@@ -91,9 +100,6 @@ AX_CHECK_ENDIAN_DECL([htobe32])
 AX_CHECK_ENDIAN_DECL([htobe64])
 AX_CHECK_ENDIAN_DECL([le32toh])
 AX_CHECK_ENDIAN_DECL([htole32])
-
-# Check functions
-AC_CHECK_FUNCS([strptime])
 
 # Check for usable _Float16 for datatype support
 # Requires that `isinf` works, as that is used in some of the datatype
