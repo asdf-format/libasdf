@@ -7,8 +7,6 @@
 #ifndef ASDF_TIME_TIME_H
 #define ASDF_TIME_TIME_H
 
-#include <time.h>
-
 #include <asdf/extension.h>
 
 
@@ -110,6 +108,12 @@ typedef struct {
  *
  * The instant is defined by `value` together with `format` and `scale`;
  * `timestamp` is a derived, best-effort timestamp for convenience.
+ *
+ * .. version-changed:: 0.4
+ *
+ *   Removed the ``asdf_time_info_t info`` field, which is replaced with
+ *   ``asdf_timestamp_t timestamp`` though carrying effectively the same
+ *   data.
  */
 typedef struct {
     /** The time value, exactly as it appears (or will appear) in the file. */

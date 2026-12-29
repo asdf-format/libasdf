@@ -1,0 +1,6 @@
+History entries are now written with their ``time`` property.
+
+Previously `asdf_history_entry_add` did not record the time at all, and the
+times of any existing history entries were lost when round-tripping them.
+Entries added with `asdf_history_entry_add` now have the current system time,
+in UTC.

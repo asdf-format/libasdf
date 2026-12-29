@@ -11,6 +11,10 @@
 ASDF_BEGIN_DECLS
 
 ASDF_EXPORT extern asdf_version_t libasdf_version;
+
+/**
+ * An `asdf_software_t` representing software metadata for libasdf itself.
+ */
 ASDF_EXPORT extern asdf_software_t libasdf_software;
 
 

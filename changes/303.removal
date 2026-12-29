@@ -1,0 +1,4 @@
+The ``time`` field of `asdf_history_entry_t` is now an `asdf_timestamp_t`
+pointer instead of an `asdf_time_t` pointer.  History entry times are plain
+timestamps, so the additional format, scale and location information in
+`asdf_time_t` did not apply to them.

@@ -452,6 +452,106 @@ ASDF_EXPORT int asdf_error_errno(asdf_file_t *file);
 
 
 /**
+ * .. _history-entries:
+ *
+ * History entries
+ * ---------------
+ */
+
+
+/**
+ * Add a history entry to the file
+ *
+ * This appends a new history entry to the file's metadata when writing out
+ * the file with `asdf_write_to`.
+ *
+ * This is effectively little different from directly appending it through the
+ * YAML tree, but is a little more convenient: it automatically sets
+ * `libasdf_software` to the ``software`` property and the host machine's
+ * current time (as UTC) to the ``time`` property.
+ *
+ * See `asdf_history_entry_add_ex` which also allows the ``time`` and
+ * ``software`` properties to be overridden.
+ *
+ * .. note::
+ *
+ *   One difference to be aware of is that this does *not* directly modify the
+ *   YAML tree--rather, new history entries added to the file in this way are
+ *   appended only when writing out the file.
+ *
+ * :param file: Open `asdf_file_t *` handle
+ * :param description: The text to add to the history entry
+ * :return: Non-zero if adding the history entry failed
+ *
+ * .. version-changed:: 0.4
+ *
+ *   This function is now included via ``#include <asdf/file.h>``.
+ */
+ASDF_EXPORT int asdf_history_entry_add(asdf_file_t *file, const char *description);
+
+
+// The sentinel is recognized by its address, so it must be a single object
+// exported by the library, not a per-translation-unit static
+// NOLINTNEXTLINE(readability-identifier-naming)
+ASDF_EXPORT extern const asdf_timestamp_t ASDF_TIMESTAMP_NOW__;
+
+
+/**
+ * Sentinal value used with `asdf_history_entry_add_ex` which indicates to use the
+ * host system's current time as the history entry's timestamp
+ *
+ * This macro is only understood by `asdf_history_entry_add_ex` and should not
+ * be mistaken as a general shortcut for getting the current timestamp (for
+ * that, use `asdf_timestamp_now`).
+ */
+#define ASDF_TIMESTAMP_NOW (&ASDF_TIMESTAMP_NOW__)
+
+
+// Forward-declaration
+typedef struct asdf_software_t asdf_software_t;
+
+
+/**
+ * Add a history entry to the file
+ *
+ * Extended version of `asdf_history_entry_add` which allow overriding the values for the
+ * ``time`` and ``software`` properties.
+ *
+ * `asdf_history_entry_add` is effectively equivalent to:
+ *
+ * .. code:: c
+ *
+ *   asdf_timestamp_t ts = {0};
+ *   asdf_timestamp_now(&ts);
+ *   asdf_history_entry_add_ex(file, "history entry", &ts, &libasdf_software);
+ *
+ * :param file: Open `asdf_file_t *` handle
+ * :param description: The text to add to the history entry
+ * :param time: An `asdf_timestamp_t *` with the timestamp to include on the
+ *   history entry; passing ``NULL`` for this omits the ``time`` property from
+ *   history entry entirely, as allowed by the
+ *   :ref:`stsci.edu/asdf/core/history_entry-1.0.0` schema.  You can also pass
+ *   the special value `ASDF_TIMESTAMP_NOW` to indicate that the current time
+ *   should be used similarly to `asdf_history_entry_add`.
+ * :param software: An `asdf_software_t *` with the details of the software that
+ *   wrote the history entry.  By default, in `asdf_history_entry_add`, this
+ *   just writes libasdf itself, or the default software set by
+ *   `asdf_library_set`.  However, applications using libasdf are encouraged
+ *   to write their own software entry for better specificy of provenance.  If
+ *   passed ``NULL`` the ``software`` property is omitted entirely from the
+ *   history entry, as permitted by the schema.
+ * :return: Non-zero if adding the history entry failed
+ *
+ * .. version-added:: 0.4
+ */
+ASDF_EXPORT int asdf_history_entry_add_ex(
+    asdf_file_t *file,
+    const char *description,
+    const asdf_timestamp_t *time,
+    const asdf_software_t *software);
+
+
+/**
  * .. _file-value-getters:
  *
  * Reading values

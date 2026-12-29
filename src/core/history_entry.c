@@ -8,13 +8,13 @@
 #include "../error.h"
 #include "../file.h"
 #include "../log.h"
+#include "../time/util.h"
 #include "../util.h"
 #include "../value.h"
 
 #include "asdf.h"
 #include "history_entry.h"
 #include "software.h"
-#include "time.h"
 
 
 #define ASDF_CORE_HISTORY_ENTRY_TAG ASDF_CORE_TAG_PREFIX "history_entry-1.0.0"
@@ -81,14 +81,18 @@ static asdf_value_t *asdf_history_entry_serialize(
     if (UNLIKELY(err != ASDF_VALUE_OK))
         goto cleanup;
 
+    if (entry->time) {
+        err = asdf_mapping_set_timestamp(entry_map, "time", entry->time);
+
+        if (UNLIKELY(err != ASDF_VALUE_OK))
+            goto cleanup;
+    }
+
     if (software_val)
         err = asdf_mapping_set(entry_map, "software", software_val);
 
     if (UNLIKELY(err != ASDF_VALUE_OK))
         goto cleanup;
-
-    // TODO: Serialize the .time field if set; wait on #91 for that since it
-    // refactors a lot of timestamp handling
 
     value = asdf_value_of_mapping(entry_map);
 cleanup:
@@ -146,23 +150,72 @@ static asdf_software_t **asdf_history_entry_deserialize_software(asdf_value_t *v
     return software;
 }
 
+
+static void asdf_history_entry_deinit_impl(void *value) {
+    if (!value)
+        return;
+
+    asdf_history_entry_t *entry = value;
+
+    free((void *)entry->description);
+    free((void *)entry->time);
+
+    if (entry->software) {
+        for (asdf_software_t **sp = (asdf_software_t **)entry->software; *sp; ++sp) {
+            asdf_software_destroy(*sp);
+        }
+        free((void *)entry->software);
+    }
+
+    ZERO_MEMORY(entry, sizeof(*entry));
+}
+
+
+/**
+ * Read the ``time`` property as a timestamp
+ *
+ * Python asdf writes this as a string (``time: ! '2025-07-23 11:56:15+00:00'``)
+ * rather than a plain YAML timestamp, so strings in timestamp format are also
+ * accepted.
+ */
+static bool asdf_history_entry_deserialize_time(asdf_value_t *value, asdf_timestamp_t *out) {
+    const char *str = NULL;
+    size_t len = 0;
+
+    if (ASDF_VALUE_OK == asdf_value_as_timestamp(value, out))
+        return true;
+
+    if (ASDF_VALUE_OK != asdf_value_as_string(value, &str, &len))
+        return false;
+
+    return asdf_time_parse_timestamp(str, len, out);
+}
+
+
 static asdf_value_err_t asdf_history_entry_deserialize(
     asdf_value_t *value, UNUSED(const void *userdata), void **out) {
     asdf_value_err_t err = ASDF_VALUE_ERR_PARSE_FAILURE;
     asdf_value_t *prop = NULL;
     const char *description = NULL;
-    const char *time_str = NULL;
-    asdf_time_t *time = NULL;
+    asdf_timestamp_t *time = NULL;
     asdf_software_t **software = NULL;
     asdf_mapping_t *entry_map = NULL;
+    asdf_history_entry_t *entry = NULL;
 
     if (asdf_value_as_mapping(value, &entry_map) != ASDF_VALUE_OK)
         goto failure;
 
     /* The description field is the only required */
-    if (!(prop = asdf_mapping_get(entry_map, "description")))
+    prop = asdf_mapping_get(entry_map, "description");
+    if (!prop)
         goto failure;
 
+    entry = calloc(1, sizeof(asdf_history_entry_t));
+
+    if (!entry) {
+        err = ASDF_VALUE_ERR_OOM;
+        goto failure;
+    }
 
     if (ASDF_VALUE_OK != asdf_value_as_string0(prop, &description))
         goto failure;
@@ -172,31 +225,30 @@ static asdf_value_err_t asdf_history_entry_deserialize(
     prop = asdf_mapping_get(entry_map, "time");
 
     if (prop) {
+        time = calloc(1, sizeof(asdf_timestamp_t));
 
-        // cast the value of "time" to an asdf_time_t
-        const asdf_extension_t *time_ext = asdf_extension_get(value->file, ASDF_TIME_TIME_TAG);
-        if (time_ext) {
-            bool valid_time = false;
-            time_ext->vtab->deserialize(prop, NULL, (void *)&time);
-
-            if (time) {
-                valid_time = true;
-            }
-
-#ifdef ASDF_LOG_ENABLED
-            if (!valid_time) {
-                if (ASDF_VALUE_OK != asdf_value_as_scalar0(prop, &time_str)) {
-                    time_str = "<unreadable>";
-                }
-                ASDF_LOG(
-                    value->file,
-                    ASDF_LOG_WARN,
-                    "ignoring invalid time %s in history_entry",
-                    time_str);
-            }
-#endif
+        if (!time) {
+            err = ASDF_VALUE_ERR_OOM;
+            goto failure;
         }
+
+        if (!asdf_history_entry_deserialize_time(prop, time)) {
+#ifdef ASDF_LOG_ENABLED
+            const char *time_str = NULL;
+
+            if (ASDF_VALUE_OK != asdf_value_as_scalar0(prop, &time_str)) {
+                time_str = "<unreadable>";
+            }
+            ASDF_LOG(
+                value->file, ASDF_LOG_WARN, "ignoring invalid time %s in history_entry", time_str);
+#endif
+            free(time);
+            time = NULL;
+        }
+
+        entry->time = time;
         asdf_value_destroy(prop);
+        prop = NULL;
     }
 
 
@@ -210,47 +262,19 @@ static asdf_value_err_t asdf_history_entry_deserialize(
     }
 
     asdf_value_destroy(prop);
-
-    asdf_history_entry_t *entry = calloc(1, sizeof(asdf_history_entry_t));
-
-    if (!entry) {
-        err = ASDF_VALUE_ERR_OOM;
-        goto failure;
-    }
+    prop = NULL;
 
     entry->description = strdup(description);
-    entry->time = time;
     entry->software = (const asdf_software_t **)software;
     *out = entry;
 
     return ASDF_VALUE_OK;
 failure:
+    asdf_history_entry_deinit_impl(entry);
+    free(entry);
     asdf_value_destroy(prop);
     free((void *)software);
     return err;
-}
-
-
-static void asdf_history_entry_deinit_impl(void *value) {
-    if (!value)
-        return;
-
-    asdf_history_entry_t *entry = value;
-
-    free((void *)entry->description);
-
-    if (entry->time) {
-        asdf_time_destroy((asdf_time_t *)entry->time);
-    }
-
-    if (entry->software) {
-        for (asdf_software_t **sp = (asdf_software_t **)entry->software; *sp; ++sp) {
-            asdf_software_destroy(*sp);
-        }
-        free((void *)entry->software);
-    }
-
-    ZERO_MEMORY(entry, sizeof(*entry));
 }
 
 
@@ -266,10 +290,12 @@ static bool asdf_history_entry_copy_impl(asdf_file_t *file, const void *src, voi
     }
 
     if (entry->time) {
-        copy->time = asdf_time_copy(file, entry->time);
+        copy->time = malloc(sizeof(asdf_timestamp_t));
 
         if (!copy->time)
             return false;
+
+        memcpy((asdf_timestamp_t *)copy->time, entry->time, sizeof(asdf_timestamp_t));
     }
 
     if (entry->software) {
@@ -303,41 +329,3 @@ ASDF_REGISTER_EXTENSION(
     NULL,
     ASDF_CORE_HISTORY_ENTRY_TAG);
 // clang-format on
-
-
-/** Additional history entry methods */
-
-int asdf_history_entry_add(asdf_file_t *file, const char *description) {
-    // Just use asdf_array_concat to allocate/extend file->history_entries
-    // In practice it will be rare to add more than one entry per opening of
-    // the file (existing entries are prepended to this list when outputting)
-    asdf_history_entry_t *entry = calloc(1, sizeof(asdf_history_entry_t));
-
-    if (!entry)
-        goto failure;
-
-    entry->description = strdup(description);
-    entry->software = (const asdf_software_t **)calloc(2, sizeof(asdf_software_t *));
-
-    if (!entry->software)
-        goto failure;
-
-    asdf_software_t *asdf_library = file->asdf_library ? file->asdf_library : &libasdf_software;
-    entry->software[0] = asdf_software_copy(file, asdf_library);
-
-    if (!entry->software[0])
-        goto failure;
-
-    asdf_history_entry_t *entries[] = {entry, NULL};
-    file->history_entries = (asdf_history_entry_t **)asdf_array_concat(
-        (void **)file->history_entries, (const void **)entries);
-
-    if (!file->history_entries)
-        goto failure;
-
-    return 0;
-failure:
-    ASDF_ERROR_OOM(file);
-    asdf_history_entry_destroy(entry);
-    return -1;
-}
