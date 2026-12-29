@@ -61,6 +61,7 @@ src_headers = \
     src/parser.h \
     src/stream.h \
     src/stream_intern.h \
+    src/time/time.h \
     src/time/util.h \
     src/types/asdf_block_index.h \
     src/types/asdf_block_info_vec.h \
