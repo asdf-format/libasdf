@@ -987,6 +987,123 @@ MU_TEST(test_asdf_file_find) {
 }
 
 
+MU_TEST(test_asdf_history_entry_add) {
+    asdf_file_t *file = asdf_open(NULL);
+    assert_not_null(file);
+    assert_int(asdf_history_entry_add(file, "A long time ago..."), ==, 0);
+    void *buf = NULL;
+    size_t size = 0;
+
+    // Write and save the file
+    asdf_write_to(file, &buf, &size);
+    asdf_close(file);
+
+    // Re-open and add another entry
+    file = asdf_open((const void *)buf, size);
+    assert_not_null(file);
+    assert_int(asdf_history_entry_add(file, "In a galaxy far, far away..."), ==, 0);
+    asdf_write_to(file, &buf, &size);
+    asdf_close(file);
+
+    // Re-open once more and read out the history entries
+    // TODO: Might be useful to have a shortcut specifically for listing the
+    // main history entries...
+    file = asdf_open((const void *)buf, size);
+    assert_not_null(file);
+    asdf_meta_t *meta = NULL;
+    assert_int(asdf_get_meta(file, "/", &meta), ==, ASDF_VALUE_OK);
+    assert_not_null(meta);
+    assert_not_null((const void *)meta->history.entries);
+    assert_string_equal(meta->history.entries[0]->description, "A long time ago...");
+    assert_string_equal(meta->history.entries[1]->description, "In a galaxy far, far away...");
+    assert_null(meta->history.entries[2]);
+    asdf_meta_destroy(meta);
+    asdf_close(file);
+    free(buf);
+    return MUNIT_OK;
+}
+
+
+static asdf_version_t asdf_foo_version = {
+    .version = "1.0.0",
+    .minor = 1
+};
+
+
+static asdf_software_t asdf_foo_software = {
+    .name = "foo",
+    .author = "STScI",
+    .homepage = "https://stsci.edu",
+    .version = &asdf_foo_version
+};
+
+
+MU_TEST(test_asdf_history_entry_add_ex) {
+    asdf_file_t *file = asdf_open(NULL);
+    assert_not_null(file);
+    asdf_timestamp_t before = {0};
+    assert_int(asdf_timestamp_now(&before), ==, 0);
+    assert_int(asdf_history_entry_add_ex(file, "A long time ago...", NULL, NULL), ==, 0);
+    assert_int(asdf_history_entry_add_ex(
+        file, "In a galaxy far, far away...", ASDF_TIMESTAMP_NOW, &asdf_foo_software), ==, 0);
+    void *buf = NULL;
+    size_t size = 0;
+
+    // Write and save the file
+    asdf_write_to(file, &buf, &size);
+    asdf_close(file);
+
+    // Re-open and add another entry with an explicit timestamp
+    file = asdf_open((const void *)buf, size);
+    assert_not_null(file);
+    const asdf_timestamp_t explicit_time = {233366400, 500000000, 0, 0};
+    assert_int(asdf_history_entry_add_ex(
+        file, "It is a period of civil war...", &explicit_time, NULL), ==, 0);
+    asdf_write_to(file, &buf, &size);
+    asdf_close(file);
+
+    // Re-open once more and read out the history entries
+    // TODO: Might be useful to have a shortcut specifically for listing the
+    // main history entries...
+    file = asdf_open((const void *)buf, size);
+    assert_not_null(file);
+    asdf_meta_t *meta = NULL;
+    assert_int(asdf_get_meta(file, "/", &meta), ==, ASDF_VALUE_OK);
+    assert_not_null(meta);
+    assert_not_null((const void *)meta->history.entries);
+    assert_string_equal(meta->history.entries[0]->description, "A long time ago...");
+    assert_null(meta->history.entries[0]->time);
+    assert_null((const void *)meta->history.entries[0]->software);
+
+    const asdf_history_entry_t *entry = meta->history.entries[1];
+    assert_not_null(entry);
+    assert_string_equal(entry->description, "In a galaxy far, far away...");
+    assert_not_null(entry->time);
+    assert_int64(entry->time->seconds, >=, before.seconds);
+    assert_int64(entry->time->seconds, <=, before.seconds + 60);
+    assert_not_null((const void *)entry->software);
+    assert_not_null(entry->software[0]);
+    assert_string_equal(entry->software[0]->name, "foo");
+    assert_string_equal(entry->software[0]->author, "STScI");
+    assert_string_equal(entry->software[0]->homepage, "https://stsci.edu");
+    assert_string_equal(entry->software[0]->version->version, "1.0.0");
+    assert_null(entry->software[1]);
+
+    entry = meta->history.entries[2];
+    assert_not_null(entry);
+    assert_string_equal(entry->description, "It is a period of civil war...");
+    assert_not_null(entry->time);
+    assert_int64(entry->time->seconds, ==, explicit_time.seconds);
+    assert_int32(entry->time->nanoseconds, ==, explicit_time.nanoseconds);
+    assert_null((const void *)entry->software);
+    assert_null(meta->history.entries[3]);
+    asdf_meta_destroy(meta);
+    asdf_close(file);
+    free(buf);
+    return MUNIT_OK;
+}
+
+
 MU_TEST_SUITE(
     file,
     MU_RUN_TEST(test_asdf_open_file),
@@ -1022,7 +1139,9 @@ MU_TEST_SUITE(
     MU_RUN_TEST(write_to_nonexistent_file),
     MU_RUN_TEST(test_asdf_set_value_double_free),
     MU_RUN_TEST(test_asdf_free),
-    MU_RUN_TEST(test_asdf_file_find)
+    MU_RUN_TEST(test_asdf_file_find),
+    MU_RUN_TEST(test_asdf_history_entry_add),
+    MU_RUN_TEST(test_asdf_history_entry_add_ex)
 );
 
 

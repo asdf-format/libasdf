@@ -132,10 +132,12 @@ nitpick_ignore = [
 # libasdf identifiers that should be documented but aren't yet
     ('c:identifier', 'asdf_event_t'),
     ('c:identifier', 'asdf_history_entry_t'),
+    ('c:identifier', 'asdf_library_set'),
     # Has a doc comment, but asdf/parser.h has no API page yet
     ('c:identifier', 'asdf_parser_cfg_t'),
     ('c:identifier', 'asdf_tag_t'),
     ('c:identifier', 'asdf_version_t'),
+    ('c:identifier', 'libasdf_software'),
 ]
 
 # Add intersphinx mappings

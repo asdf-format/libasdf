@@ -59,6 +59,11 @@ AC_INIT(
 #                     deliberately NOT reset, knowingly breaking binaries
 #                     built against 0.3.x that use asdf_time_t.
 #
+#                     Added asdf_history_entry_add_ex and the
+#                     ASDF_TIMESTAMP_NOW__ sentinel.  Likewise the time field
+#                     of asdf_history_entry_t is now an asdf_timestamp_t *
+#                     instead of an asdf_time_t *.
+#
 LIBASDF_VERSION_INFO=2:0:2
 AC_SUBST([LIBASDF_VERSION_INFO])
 

@@ -12,6 +12,7 @@
 #include "asdf/core/ndarray.h"
 #include "asdf/emitter.h"
 #include "asdf/file.h"
+#include "asdf/time/time.h"
 #include "asdf/value.h"
 
 #include "emitter.h"
@@ -147,7 +148,9 @@ MU_TEST(meta_prepended_to_root) {
 
     // Add a history entry
     asdf_library_set_version(file, "0.0.0");
-    assert_int(asdf_history_entry_add(file, "Test metadata emission."), ==, 0);
+    // Omit the timestamp so that the output is reproducible
+    assert_int(asdf_history_entry_add_ex(
+        file, "Test metadata emission.", NULL, file->asdf_library), ==, 0);
     asdf_write_to(file, filename);
     asdf_close(file);
 

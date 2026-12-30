@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <limits.h>
 #include <math.h>
 #include <stdbool.h>
@@ -1070,4 +1071,88 @@ asdf_value_t *asdf_file_find_ex(
     asdf_value_t *found = asdf_value_find_ex(root, pred, depth_first, descend_pred, max_depth);
     asdf_value_destroy(root);
     return found;
+}
+
+
+/** History entry methods */
+
+
+const asdf_timestamp_t ASDF_TIMESTAMP_NOW__ = {0};
+
+
+int asdf_history_entry_add_ex(
+    asdf_file_t *file,
+    const char *description,
+    const asdf_timestamp_t *time,
+    const asdf_software_t *software) {
+    asdf_history_entry_t *entry = calloc(1, sizeof(asdf_history_entry_t));
+
+    if (!entry) {
+        ASDF_ERROR_OOM(file);
+        goto failure;
+    }
+
+    entry->description = strdup(description);
+
+    if (!entry->description) {
+        ASDF_ERROR_OOM(file);
+        goto failure;
+    }
+
+    if (time) {
+        asdf_timestamp_t *entry_time = malloc(sizeof(asdf_timestamp_t));
+
+        if (!entry_time) {
+            ASDF_ERROR_OOM(file);
+            goto failure;
+        }
+
+        entry->time = entry_time;
+
+        if (time != ASDF_TIMESTAMP_NOW) {
+            *entry_time = *time;
+        } else if (asdf_timestamp_now(entry_time) != 0) {
+            ASDF_ERROR_SYSTEM(file, errno);
+            goto failure;
+        }
+    }
+
+    if (software) {
+        entry->software = (const asdf_software_t **)calloc(2, sizeof(asdf_software_t *));
+
+        if (!entry->software)
+            goto failure;
+
+        entry->software[0] = asdf_software_copy(file, software);
+
+        if (!entry->software[0]) {
+            ASDF_ERROR_OOM(file);
+            goto failure;
+        }
+    }
+
+    // Just use asdf_array_concat to allocate/extend file->history_entries
+    // In practice it will be rare to add more than one entry per opening of
+    // the file (existing entries are prepended to this list when outputting)
+    asdf_history_entry_t *new_entries[] = {entry, NULL};
+    asdf_history_entry_t **entries = (asdf_history_entry_t **)asdf_array_concat(
+        (void **)file->history_entries, (const void **)new_entries);
+
+    if (!entries) {
+        ASDF_ERROR_OOM(file);
+        goto failure;
+    }
+
+    file->history_entries = entries;
+    return 0;
+failure:
+    asdf_history_entry_destroy(entry);
+    return -1;
+}
+
+
+int asdf_history_entry_add(asdf_file_t *file, const char *description) {
+    // Respect the asdf_library override, if any (see asdf_library_set)
+    const asdf_software_t *software = file->asdf_library ? file->asdf_library : &libasdf_software;
+    return asdf_history_entry_add_ex(file, description, ASDF_TIMESTAMP_NOW, software);
 }

@@ -30,7 +30,7 @@ typedef struct {
  * one of these to `ASDF_REGISTER_EXTENSION` to document the software that
  * implements their extension.  See :ref:`extensions`.
  */
-typedef struct {
+typedef struct asdf_software_t {
     /** Name of the software */
     const char *name;
     /** Version of the software; see ``asdf_version_t`` */

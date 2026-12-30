@@ -1413,6 +1413,8 @@ ASDF_EXPORT void asdf_find_iter_destroy(asdf_find_iter_t *iter);
  * time instant it represents.  This can be ignored by most users unless they
  * have particular timestamp-formatting requirements; it does, however, allow
  * timestamps to be round-tripped without loss.
+ *
+ * .. version-added:: 0.4
  */
 typedef enum {
     /**
@@ -1451,6 +1453,8 @@ typedef enum {
  *
  * Leap seconds are not counted, as in POSIX time; a time of ``23:59:60`` is
  * read as the first second of the next day.
+ *
+ * .. version-added:: 0.4
  */
 typedef struct asdf_timestamp_t {
     /** Seconds since 1970-01-01T00:00:00Z, not counting leap seconds */
@@ -1475,6 +1479,8 @@ typedef struct asdf_timestamp_t {
  * The minutes take the sign of the hours, so ``ASDF_UTC_OFFSET(-3, 30)`` is
  * the offset ``-03:30``.  For offsets less than an hour west of UTC pass a
  * negative number of minutes, e.g. ``ASDF_UTC_OFFSET(0, -30)``.
+ *
+ * .. version-added:: 0.4
  */
 #define ASDF_UTC_OFFSET(hours, minutes) \
     ((int32_t)(((hours) * 3600) + (((hours) < 0 ? -1 : 1) * (minutes) * 60)))
@@ -1498,6 +1504,8 @@ typedef struct asdf_timestamp_t {
  *   `ASDF_UTC_OFFSET`), less than 24 hours and a whole number of minutes; use
  *   ``0`` if ``wall`` is already in UTC
  * :return: ``0`` on success, or ``-1`` if an argument is out of range
+ *
+ * .. version-added:: 0.4
  */
 ASDF_EXPORT int asdf_timestamp_from_tm(
     asdf_timestamp_t *out, const struct tm *wall, int32_t nanoseconds, int32_t utc_offset);
@@ -1511,6 +1519,8 @@ ASDF_EXPORT int asdf_timestamp_from_tm(
  *   ``utc_offset``; otherwise it is UTC
  * :return: ``0`` on success, or ``-1`` if the year does not fit in
  *   ``tm_year``
+ *
+ * .. version-added:: 0.4
  */
 ASDF_EXPORT int asdf_timestamp_to_tm(const asdf_timestamp_t *timestamp, struct tm *out, bool local);
 
@@ -1522,6 +1532,8 @@ ASDF_EXPORT int asdf_timestamp_to_tm(const asdf_timestamp_t *timestamp, struct t
  * :param out: The timestamp to fill in
  * :param spec: The time since 1970-01-01T00:00:00Z
  * :return: ``0`` on success, or ``-1`` if ``spec->tv_nsec`` is out of range
+ *
+ * .. version-added:: 0.4
  */
 ASDF_EXPORT int asdf_timestamp_from_timespec(asdf_timestamp_t *out, const struct timespec *spec);
 
@@ -1532,6 +1544,8 @@ ASDF_EXPORT int asdf_timestamp_from_timespec(asdf_timestamp_t *out, const struct
  * :param out: The `struct timespec` to fill in
  * :return: ``0`` on success, or ``-1`` if the time does not fit in a
  *   ``time_t``
+ *
+ * .. version-added:: 0.4
  */
 ASDF_EXPORT int asdf_timestamp_to_timespec(const asdf_timestamp_t *timestamp, struct timespec *out);
 
@@ -1540,6 +1554,8 @@ ASDF_EXPORT int asdf_timestamp_to_timespec(const asdf_timestamp_t *timestamp, st
  *
  * :param out: The timestamp to fill in
  * :return: ``0`` on success, or ``-1`` if the system time is not available
+ *
+ * .. version-added:: 0.4
  */
 ASDF_EXPORT int asdf_timestamp_now(asdf_timestamp_t *out);
 

@@ -94,6 +94,37 @@ file: the file frees the buffer when it is written and closed, so you do not
 free it yourself.
 
 
+.. _adding-history:
+
+Adding history
+--------------
+
+ASDF files can carry a history of the updates that have been made to them. It
+is recommended that *all* software that writes to an ASDF file add a history
+entry recording its own name and version and the time of the change. Before
+writing the file, call `asdf_history_entry_add_ex` with a description of the
+change, a timestamp (`ASDF_TIMESTAMP_NOW` for the current time), and a
+description of the software (i.e. *your* software, not libasdf) that performed
+the operation:
+
+.. code:: c
+
+   const asdf_version_t version = {.version = "1.0.0", .major = 1};
+   const asdf_software_t software = {
+       .name     = "my-pipeline",
+       .version  = &version,
+       .author   = "Nancy Grace Roman",
+       .homepage = "https://example.com/my-pipeline",
+   };
+
+   asdf_history_entry_add_ex(
+       file, "Subtracted the background", ASDF_TIMESTAMP_NOW, &software);
+
+There is also a shorter `asdf_history_entry_add`, which takes just the
+description, but it credits the change to libasdf itself rather than to your
+software.
+
+
 Writing the file
 ----------------
 
@@ -156,8 +187,9 @@ Example
 The following program opens the test file ``cube.asdf``, reads its
 ``cube`` ndarray (a 10x10x10 array of ``uint8`` values), builds a new ASDF
 file with a couple of metadata fields and a derived ndarray whose elements are
-the *cubes* of the original values (i.e. ``v^3 mod 256``), and writes the
-result to an in-memory buffer.
+the *cubes* of the original values (i.e. ``v^3 mod 256``), adds a history entry
+recording what was done and by which software, and writes the result to an
+in-memory buffer.
 
 .. code:: c
    :test: test-write-cube
@@ -167,6 +199,15 @@ result to an in-memory buffer.
    #include <stdlib.h>
    #include <stdint.h>
    #include <asdf.h>
+
+   /* Describes this program in the history of the files it writes */
+   static const asdf_version_t version = {.version = "1.0.0", .major = 1};
+   static const asdf_software_t software = {
+       .name     = "write-cube",
+       .version  = &version,
+       .author   = "Nancy Grace Roman",
+       .homepage = "https://example.com/write-cube",
+   };
 
    int main(int argc, char **argv) {
        if (argc < 2) {
@@ -246,6 +287,17 @@ result to an in-memory buffer.
 
        /* Place the ndarray in the output file's tree */
        asdf_set_ndarray(out, "cube", &out_cube);
+
+       /* Record what was done to the data, when, and by which software */
+       if (asdf_history_entry_add_ex(
+               out, "Cubed the original values", ASDF_TIMESTAMP_NOW, &software) != 0) {
+           fprintf(stderr, "error adding history entry\n");
+           asdf_free(src_data);
+           asdf_ndarray_destroy(cube);
+           asdf_close(out);
+           asdf_close(src);
+           return 1;
+       }
 
        /* Write the file to a memory buffer */
        void *buf  = NULL;
