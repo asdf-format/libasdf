@@ -406,9 +406,27 @@ Some differences to keep in mind:
   sequences, or tagged objects (e.g. times, via :ref:`extension types
   <extension-types>`) that have no direct FITS equivalent.
 
-* **History is not a keyword.**  FITS ``HISTORY`` and ``COMMENT`` cards have
-  no direct equivalent; ASDF files carry structured ``history`` entries under
-  the root of the tree, and YAML comments are not part of the data at all.
+* **History is structured, and belongs to the whole file.**  A FITS
+  ``HISTORY`` card is a line of free text in one HDU's header; by convention
+  it may mention a date or the name of a program, but software cannot rely on
+  that.  An ASDF file instead has a single list of history entries, normally at
+  ``/history/entries``, each with a ``description`` and, optionally, the
+  ``time`` of the change and the ``software`` that made it.  Where you would
+  call ``fits_write_history``, call `asdf_history_entry_add_ex`, or the
+  shorter `asdf_history_entry_add`; see :ref:`adding-history`.
+
+  .. note::
+
+    Although ASDF have a top-level ``/history/entries`` in accordance with
+    the core schema, the ``history_entry`` model can be attached to any other
+    object in an ASDF file as well for more fine-grained history--more akin
+    to individual FITS HDUs' ``HISTORY`` entries, though we are not aware of
+    anyone who uses it this way currently.
+
+* **There is no equivalent of COMMENT cards.**  YAML has comments, but they are
+  not part of the data, and software should not expect to read them or to
+  preserve them when rewriting a file.  Text worth keeping should be stored as
+  an ordinary string value in the tree.
 
 There is no fixed list of "header keywords" to iterate over, but an
 analogue of a ``fits_read_keyn`` loop is to walk the tree and print every
@@ -607,6 +625,10 @@ differences.
      - `asdf_find_iter_init_ex` with ``asdf_value_is_scalar``, plus
        `asdf_value_path`
      - See the example in :ref:`fits-metadata`.
+   * - ``fits_write_history``
+     - `asdf_history_entry_add_ex` / `asdf_history_entry_add`
+     - Entries apply to the whole file, not to one HDU, and can record the time
+       and the software responsible.  See :ref:`adding-history`.
    * - ``fits_get_img_param`` (``BITPIX``, ``NAXIS``, ``NAXISn``)
      - The ``datatype``, ``ndim``, and ``shape`` fields of `asdf_ndarray_t`
      - Note the reversed axis order; see :ref:`fits-arrays`.
